@@ -5,16 +5,42 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Dropz: drop files, get a website</title>
 <meta name="description" content="Drop texts, images, PDFs, videos or a ZIP. Dropz fills in the page for you and publishes it to Surge, Vercel, Netlify or GitHub in one click.">
-<link rel="canonical" href="https://easylandx.github.io/dropz/">
+<link rel="canonical" href="https://easylandx.github.io/drop/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="favicon-48.png" sizes="48x48" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#FF2E7E">
+<meta name="application-name" content="Dropz">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dropz">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Dropz">
+<meta property="og:title" content="Dropz: drop files, get a website">
+<meta property="og:description" content="Drop texts, images, PDFs, videos or a ZIP. Dropz fills in the page for you and publishes it to Surge, Vercel, Netlify or GitHub in one click.">
+<meta property="og:url" content="https://easylandx.github.io/drop/">
+<meta property="og:image" content="https://easylandx.github.io/drop/og-preview.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Dropz logo and the line: Drop your files. Get a website.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Dropz: drop files, get a website">
+<meta name="twitter:description" content="Drop texts, images, PDFs, videos or a ZIP and get a one-page website, published in one click.">
+<meta name="twitter:image" content="https://easylandx.github.io/drop/og-preview.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@800;900&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f5f1ff;color:#2b2130;font:16px/1.5 system-ui,sans-serif}
-header{padding:18px max(18px,env(safe-area-inset-right)) 18px max(18px,env(safe-area-inset-left));background:linear-gradient(110deg,#fff07a,#8ee8e0 55%,#d9b8ff)}
+header{padding:max(18px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 18px max(18px,env(safe-area-inset-left));background:#FF2E7E}
 header>div,.wrap{max-width:680px;margin:0 auto}
-header h1{margin:0;font-size:1.6rem}header p{margin:2px 0 0;font-weight:600}
-.wrap{padding:16px max(18px,env(safe-area-inset-right)) 48px max(18px,env(safe-area-inset-left))}
+
+.wrap{padding:16px max(18px,env(safe-area-inset-right)) calc(48px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
 fieldset,.card{border:0;border-radius:16px;background:#fff;margin:14px 0 0;padding:14px;min-width:0}
 legend{float:left;width:100%;font-weight:800;padding:0;margin-bottom:4px}legend+*{clear:both}
 label{display:block;font-weight:600;margin:10px 0 3px}
@@ -37,8 +63,24 @@ button.main{background:#6d28d9;color:#fff}button:disabled{opacity:.55;cursor:wai
 .hosts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}.hosts button{border-radius:14px}
 details{margin-top:10px}summary{cursor:pointer;font-weight:700}
 #status{margin-top:12px}#status .live{background:#e8fbe8;border-radius:12px;padding:12px;overflow-wrap:anywhere}#status .err{color:#b3261e;font-weight:600}
-header>div:first-child{display:flex;justify-content:space-between;align-items:center;gap:12px}
-#info{flex:none;width:40px;height:40px;padding:0;border-radius:50%;background:#faff00;color:#1d1b22;border:2px solid #1d1b22;font:italic 800 1.25rem/1 Georgia,serif;display:grid;place-items:center;box-shadow:0 0 0 3px rgba(250,255,0,.45)}
+header>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header p{margin:0;font-weight:700;color:#fff}
+.tools{display:flex;gap:10px;flex:none;align-items:center}
+.elx{display:block;flex:none;line-height:0;margin-right:-4px}.elx img{width:48px;height:48px;border-radius:12px;display:block}
+.brand{display:flex;align-items:center;gap:6px 16px;flex-wrap:wrap;min-width:0}
+.brand h1{display:flex;align-items:center;margin:0;line-height:1}.brand h1 a{display:flex;align-items:center;gap:12px;line-height:1;text-decoration:none}
+.brand h1 b{font:900 3rem/1 Poppins,"Arial Black",system-ui,sans-serif;letter-spacing:-.035em;color:#FFD84D}
+.brand h1 b span{color:#fff}
+.brand h1 img{width:56px;height:56px;border-radius:14px;display:block}
+.tag{flex:1 1 100%}
+@media(max-width:600px){header>div:first-child{flex-wrap:wrap}.tools{order:-1;margin-left:auto}.brand{flex:1 1 100%}}
+#share{width:42px;height:42px;margin:0;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;text-decoration:none;background:#25d366}
+#share svg{width:24px;height:24px;fill:#fff}
+#share:focus-visible{outline:3px solid #0b57d0;outline-offset:3px}
+#uilang{width:42px;height:42px;margin:0;padding:0;border-radius:50%;background:#fff;border:2px solid #1a73e8;overflow:hidden;display:block;line-height:0;flex:none}
+#uilang svg{width:100%;height:100%;display:block}
+#uilang:focus-visible{outline:3px solid #0b57d0;outline-offset:3px}
+#info{flex:none;width:42px;height:42px;padding:0;border-radius:50%;background:#faff00;color:#1d1b22;border:2px solid #1d1b22;font:italic 800 1.25rem/1 Georgia,serif;display:grid;place-items:center}
 #info:focus-visible{outline:3px solid #1d1b22;outline-offset:3px}
 #help{width:min(560px,calc(100% - 24px));max-height:calc(100% - 32px);padding:0;border:0;border-radius:18px;background:#fff;color:#2b2130;overflow:auto;box-shadow:0 12px 40px rgba(29,27,34,.35)}
 #help::backdrop{background:rgba(29,27,34,.55)}
@@ -64,10 +106,11 @@ footer{text-align:center;color:#665a70;font-size:.85rem;padding:0 18px 28px}
 </style>
 </head>
 <body>
-<header><div><div><h1>Dropz</h1><p>Drop your files. Get a website.</p></div>
-<button type="button" id="info" aria-label="About Dropz &amp; how publishing works" aria-haspopup="dialog" aria-expanded="false" aria-controls="help">i</button></div></header>
+<header><div class="top"><div class="brand"><a class="elx" href="https://easylandx.github.io/" aria-label="EasyLandX" target="_blank" rel="noopener"><img src="data:image/jpeg;base64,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" alt="EasyLandX" width="48" height="48"></a><h1><a href="https://easylandx.github.io/drop/"><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%238B3DFF%22%2F%3E%3Crect%20x%3D%2214%22%20y%3D%2214%22%20width%3D%2236%22%20height%3D%2236%22%20rx%3D%2210%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%224.5%22%20stroke-dasharray%3D%227%206%22%20stroke-linecap%3D%22round%22%2F%3E%3Crect%20x%3D%2225%22%20y%3D%2225%22%20width%3D%2214%22%20height%3D%2214%22%20rx%3D%223.5%22%20fill%3D%22%23FFD84D%22%2F%3E%3C%2Fsvg%3E" alt="" width="56" height="56"><b>Drop<span>z</span></b></a></h1><p class="tag">Drop your files. Get a website.</p></div>
+<div class="tools"><a id="share" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></a><button type="button" id="info" aria-label="About Dropz &amp; how publishing works" aria-haspopup="dialog" aria-expanded="false" aria-controls="help">i</button><button id="uilang" type="button"></button></div></div></header>
 <dialog id="help" aria-labelledby="helpT"><div class="in">
 <button type="button" class="x" id="helpX" aria-label="Close">✕</button>
+<div id="helpBody">
 <h2 id="helpT">How Dropz works &amp; why it's useful</h2>
 <div class="intro">
 <p><b>What it does:</b> drop text, images, PDFs, videos, audio, a ZIP or a whole folder (up to 40 MB) and Dropz turns it into a clean, responsive one-page website. It fills in the title, description, page name and accent color for you, and reads text or Markdown files into editable fields (about, services, hours, contact links). iPhone HEIC photos are converted to JPEG, and large photos are shrunk to about 1800 px. If your folder already has an <code>index.html</code>, Dropz publishes your site as it is.</p>
@@ -123,7 +166,7 @@ footer{text-align:center;color:#665a70;font-size:.85rem;padding:0 18px 28px}
 </ul></details>
 <h3>ZIP</h3>
 <p>Downloads a standalone bundle you can upload anywhere.</p>
-</div></dialog>
+</div></div></dialog>
 
 <main class="wrap">
 
@@ -195,9 +238,9 @@ footer{text-align:center;color:#665a70;font-size:.85rem;padding:0 18px 28px}
 <script>
 const WORKER = "https://dropz.paniaguai.workers.dev";
 const NL_CLIENT_ID = "jeu0VdfJF_kETFUvZCAN-WPwq3gJMvNmMfqSIzcWiFM"; // Netlify OAuth app (public id), redirect URI = NL_REDIRECT
-const NL_REDIRECT = "https://easylandx.github.io/dropz/";   // trailing slash, same as VC_REDIRECT; register exactly this in Netlify
+const NL_REDIRECT = "https://easylandx.github.io/drop/";   // trailing slash, same as VC_REDIRECT; register exactly this in Netlify
 const VC_SLUG = "dropz";                                    // https://vercel.com/integrations/dropz/new
-const VC_REDIRECT = "https://easylandx.github.io/dropz/";   // trailing slash
+const VC_REDIRECT = "https://easylandx.github.io/drop/";   // trailing slash
 const MAX_TOTAL = 40 * 1024 * 1024;
 
 const $ = id => document.getElementById(id);
@@ -325,7 +368,7 @@ async function addFiles(pairs) {
   }
   /* a folder with its own index.html is published untouched; otherwise text fills the fields and HEIC becomes JPEG */
   const ownSite = own() || items.some(i => i.path.toLowerCase() === "index.html"), bad = []; let read = 0, conv = 0, shr = 0;
-  if (!ownSite && items.some(i => /\.(heic|heif)$/i.test(i.path) || (/\.(jpe?g|webp|avif)$/i.test(i.path) && i.bytes.length > 600000))) say("Preparing photos…");
+  if (!ownSite && items.some(i => /\.(heic|heif)$/i.test(i.path) || (/\.(jpe?g|webp|avif)$/i.test(i.path) && i.bytes.length > 600000))) say(TT("Preparing photos…", "Preparando las fotos…"));
   for (const it of items) {
     const e = ext(it.path);
     if (!ownSite && TEXTEXT.includes(e)) { parseText(dec(it.bytes)); read++; continue; }
@@ -348,8 +391,10 @@ async function addFiles(pairs) {
     add(it);
   }
   await afterChange(true);
-  if (bad.length) say("Skipped (HEIC could not be converted here): " + esc(bad.join(", ")), 1);
-  else if (read || conv || shr) say([read ? `Read ${read} text file${read === 1 ? "" : "s"} into the fields.` : "", conv ? `Converted ${conv} HEIC photo${conv === 1 ? "" : "s"} to JPEG.` : "", shr ? `Shrank ${shr} large photo${shr === 1 ? "" : "s"}.` : "", "Check every field before publishing."].filter(Boolean).join(" "));
+  if (bad.length) say(TT("Skipped (HEIC could not be converted here): ", "Omitidas (no se pudo convertir HEIC aquí): ") + esc(bad.join(", ")), 1);
+  else if (read || conv || shr) say(LG() === "es"
+      ? [read ? `Leído${read === 1 ? "" : "s"} ${read} archivo${read === 1 ? "" : "s"} de texto en los campos.` : "", conv ? `Convertida${conv === 1 ? "" : "s"} ${conv} foto${conv === 1 ? "" : "s"} HEIC a JPEG.` : "", shr ? `Reducida${shr === 1 ? "" : "s"} ${shr} foto${shr === 1 ? "" : "s"} grande${shr === 1 ? "" : "s"}.` : "", "Revisa todos los campos antes de publicar."].filter(Boolean).join(" ")
+      : [read ? `Read ${read} text file${read === 1 ? "" : "s"} into the fields.` : "", conv ? `Converted ${conv} HEIC photo${conv === 1 ? "" : "s"} to JPEG.` : "", shr ? `Shrank ${shr} large photo${shr === 1 ? "" : "s"}.` : "", "Check every field before publishing."].filter(Boolean).join(" "));
   else say("");
 }
 /* The preview iframe is sandboxed without allow-same-origin (so dropped scripts cannot reach your tokens), and Chrome refuses blob: URLs from the parent there. data: URLs work. */
@@ -375,7 +420,7 @@ addEventListener("drop", async e => { /* webkitGetAsEntry only works while the d
     if (entries.length) { for (const en of entries) await walk(en, pairs); stripRoot(pairs); }
     if (!pairs.length) plain.forEach(f => pairs.push([f.name, f]));
     await addFiles(pairs);
-  } catch (err) { console.error(err); say("Could not read those files. Try Choose files instead.", 1); }
+  } catch (err) { console.error(err); say(TT("Could not read those files. Try Choose files instead.", "No se pudieron leer esos archivos. Prueba con Elegir archivos."), 1); }
 });
 $("drop").onclick = e => { if (e.target.tagName !== "BUTTON") $("fin").click(); };
 $("drop").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("fin").click(); } };
@@ -410,8 +455,8 @@ async function autofill() {
   if (!title && files.length) title = clean(files[0].path.split("/").pop());
   title = title.replace(/\s+/g, " ").trim().slice(0, 120);
   desc = desc.replace(/\s+/g, " ").trim(); if (desc.length > 160) desc = desc.slice(0, 157).replace(/\s+\S*$/, "") + "…";
-  setF("title", title || "My page"); setF("desc", desc);
-  if (!touched.slug) $("slug").value = slugify($("title").value) || "my-page";
+  setF("title", title || TT("My page", "Mi página")); setF("desc", desc);
+  if (!touched.slug) $("slug").value = slugify($("title").value) || TT("my-page", "mi-pagina");
   if (coverIdx < 0 || !files[coverIdx]) {
     const imgs = files.map((f, i) => [f, i]).filter(([f]) => f.kind === "image");
     coverIdx = (imgs.find(([f]) => /cover|hero|banner|logo/i.test(f.path)) || imgs[0] || [0, -1])[1];
@@ -425,13 +470,13 @@ function renderList() {
   $("list").replaceChildren(...files.map((f, i) => {
     const li = document.createElement("li");
     li.innerHTML = (f.kind === "image" ? `<img src="${f.url}" alt="">` : `<span class="ico">${ICON[f.kind]}</span>`) +
-      `<span class="n">${esc(f.path)}<br><small>${kb(f.bytes.length)}${i === coverIdx ? " · cover" : ""}</small></span>` +
-      (f.kind === "image" && i !== coverIdx ? `<button type="button" data-c="${i}">Cover</button>` : "") + `<button type="button" data-x="${i}" aria-label="Remove ${esc(f.path)}">✕</button>`;
+      `<span class="n">${esc(f.path)}<br><small>${kb(f.bytes.length)}${i === coverIdx ? TT(" · cover", " · portada") : ""}</small></span>` +
+      (f.kind === "image" && i !== coverIdx ? `<button type="button" data-c="${i}">${TT("Cover", "Portada")}</button>` : "") + `<button type="button" data-x="${i}" aria-label="${TT("Remove", "Quitar")} ${esc(f.path)}">✕</button>`;
     return li;
   }));
   $("note").textContent = own()
-    ? `Found index.html: your files will be published exactly as they are (${kb(total())}). The preview shows your site; the details are only used for the page name.`
-    : (files.length ? `${files.length} file${files.length === 1 ? "" : "s"}, ${kb(total())}. Dropz builds a one-page site from them.` : "Dropz builds a one-page site from your text. Add photos or other files if you like.") + (total() > MAX_TOTAL ? " Over 40 MB: remove some files." : "");
+    ? TT(`Found index.html: your files will be published exactly as they are (${kb(total())}). The preview shows your site; the details are only used for the page name.`, `He encontrado index.html: tus archivos se publicarán tal cual (${kb(total())}). La vista previa muestra tu web; los datos solo se usan para el nombre de la página.`)
+    : (files.length ? TT(`${files.length} file${files.length === 1 ? "" : "s"}, ${kb(total())}. Dropz builds a one-page site from them.`, `${files.length} archivo${files.length === 1 ? "" : "s"}, ${kb(total())}. Dropz crea con ellos una web de una página.`) : TT("Dropz builds a one-page site from your text. Add photos or other files if you like.", "Dropz crea una web de una página a partir de tu texto. Añade fotos u otros archivos si quieres.")) + (total() > MAX_TOTAL ? TT(" Over 40 MB: remove some files.", " Más de 40 MB: quita algunos archivos.") : "");
 }
 $("list").onclick = e => {
   const c = e.target.dataset.c, x = e.target.dataset.x;
@@ -444,7 +489,7 @@ async function afterChange(fill) {
   renderList(); $("content").hidden = own(); updSuffix(); preview();
 }
 function updSuffix() { const s = slugV(); $("suffix").textContent = `${s}.surge.sh · ${s}.vercel.app · ${s}.netlify.app · <you>.github.io/${s}`; }
-const slugV = () => slugify($("slug").value) || slugify($("title").value) || "my-page";
+const slugV = () => slugify($("slug").value) || slugify($("title").value) || TT("my-page", "mi-pagina");
 ["title", "desc", "slug", "color"].forEach(id => $(id).addEventListener("input", () => {
   touched[id] = !!$(id).value; if (id === "title" && !touched.slug) $("slug").value = slugify($("title").value);
   updSuffix(); clearTimeout(timer); timer = setTimeout(preview, 300);
@@ -552,7 +597,7 @@ function ownPreview() {
   const map = {}; files.forEach(x => { if (!/\.html?$/i.test(x.path)) map[x.path.toLowerCase()] = /\.css$/i.test(x.path) ? cssUrl(x) : dataOf(x); });
   const cfg = JSON.stringify({ map, dir: dirOf(f.path) }).replace(/</g, "\\u003c");
   $("prev").srcdoc = lastHtml + `<script>${NAVJS}<\/script><script>${SHIMJS}(${cfg})<\/script>`;
-  $("pvnote").textContent = ownPage.toLowerCase() === "index.html" ? "This is your own site, exactly as it will be published." : `Showing ${ownPage}. Reload the page to go back to the home page.`;
+  $("pvnote").textContent = ownPage.toLowerCase() === "index.html" ? TT("This is your own site, exactly as it will be published.", "Esta es tu propia web, exactamente como se publicará.") : TT(`Showing ${ownPage}. Reload the page to go back to the home page.`, `Mostrando ${ownPage}. Recarga la página para volver al inicio.`);
 }
 addEventListener("message", e => {
   if (e.source !== $("prev").contentWindow || !e.data || typeof e.data.dzgo !== "string") return;
@@ -577,7 +622,7 @@ const md = t => esc(t.slice(0, 30000)).split(/\n{2,}/).map(p => {
   return `<p>${p.replace(/\n/g, "<br>")}</p>`;
 }).join("");
 function page(u, base) {
-  const rawTitle = $("title").value.trim() || "My page", title = esc(rawTitle), rawDesc = $("desc").value.trim(), desc = esc(rawDesc), c = $("color").value;
+  const rawTitle = $("title").value.trim() || TT("My page", "Mi página"), title = esc(rawTitle), rawDesc = $("desc").value.trim(), desc = esc(rawDesc), c = $("color").value;
   const by = k => files.filter(f => f.kind === k), cover = files[coverIdx], s = f => esc(u(f));
   const L = id => $(id).value.split("\n").map(x => x.trim()).filter(Boolean);
   const bio = $("bio").value.trim(), svc = L("services"), hrs = L("hours"), custom = $("custom").value.trim();
@@ -585,19 +630,19 @@ function page(u, base) {
   const css = by("code").filter(f => ext(f.path) === "css"), js = by("code").filter(f => ext(f.path) !== "css");
   const body = [
     bio ? `<section>${esc(bio).split(/\n{2,}/).map(p => `<p>${p.trim().replace(/\n/g, "<br>")}</p>`).join("")}</section>` : "",
-    svc.length ? `<h2>Services</h2><ul>${svc.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "",
-    hrs.length ? `<h2>Hours &amp; notes</h2><p>${hrs.map(esc).join("<br>")}</p>` : "",
+    svc.length ? `<h2>${TT("Services", "Servicios")}</h2><ul>${svc.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "",
+    hrs.length ? `<h2>${TT("Hours &amp; notes", "Horario y notas")}</h2><p>${hrs.map(esc).join("<br>")}</p>` : "",
     by("image").length ? `<div class="g">${by("image").map(f => `<a href="${s(f)}"><img loading="lazy" src="${s(f)}" alt="${esc(clean(f.path.split("/").pop()))}"></a>`).join("")}</div>` : "",
     ...by("video").map(f => `<video controls preload="metadata" playsinline src="${s(f)}"></video>`),
     ...by("audio").map(f => `<audio controls preload="metadata" src="${s(f)}"></audio>`),
-    ...by("pdf").map(f => `<iframe title="${esc(f.path)}" src="${s(f)}"></iframe><a class="dl" href="${s(f)}">Open ${esc(f.path.split("/").pop())}</a>`),
+    ...by("pdf").map(f => `<iframe title="${esc(f.path)}" src="${s(f)}"></iframe><a class="dl" href="${s(f)}">${TT("Open ", "Abrir ")}${esc(f.path.split("/").pop())}</a>`),
     ...by("other").map(f => `<a class="dl" href="${s(f)}" download>${esc(f.path.split("/").pop())}</a>`),
-    btns ? `<h2>Contact</h2><p>${btns}</p>` : "",
+    btns ? `<h2>${TT("Contact", "Contacto")}</h2><p>${btns}</p>` : "",
     custom ? `<section>${custom}</section>` : ""
   ].filter(Boolean).join("\n");
   const og = base ? `<meta property="og:title" content="${title}"><meta property="og:description" content="${desc}">` +
     (cover && cover.kind === "image" ? `<meta property="og:image" content="${esc(base + "/" + cover.out)}"><meta name="twitter:card" content="summary_large_image">` : "") : "";
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${title}</title><meta name="description" content="${desc}">${og}
+  return `<!doctype html><html lang="${LG()}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${title}</title><meta name="description" content="${desc}">${og}
 <style>:root{--c:${c};--bg:#fff;--fg:#1d1b22;--card:#f4f2f8}@media(prefers-color-scheme:dark){:root{--bg:#141318;--fg:#eeecf3;--card:#211f27}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 system-ui,sans-serif}
 main{max-width:760px;margin:0 auto;padding:28px max(18px,env(safe-area-inset-right)) 56px max(18px,env(safe-area-inset-left))}
@@ -623,15 +668,15 @@ async function bundle(base) { /* [[path, bytes], ...] ready to upload */
 const say = (html, isErr) => { $("status").innerHTML = html ? `<p class="${isErr ? "err" : ""}" style="margin:0">${html}</p>` : ""; };
 const link = (h, t) => `<a href="${esc(h)}" target="_blank" rel="noopener">${esc(t || h)}</a>`;
 function live(url, extra = "") {
-  $("status").innerHTML = `<div class="live"><strong>Live!</strong><br>${link(url)}${extra ? "<br>" + extra : ""}<br><button type="button" id="copy" style="margin-top:8px">Copy link</button></div>`;
-  $("copy").onclick = e => navigator.clipboard.writeText(url).then(() => e.target.textContent = "Copied").catch(() => {});
+  $("status").innerHTML = `<div class="live"><strong>${TT("Live!", "¡En línea!")}</strong><br>${link(url)}${extra ? "<br>" + extra : ""}<br><button type="button" id="copy" style="margin-top:8px">${TT("Copy link", "Copiar enlace")}</button></div>`;
+  $("copy").onclick = e => navigator.clipboard.writeText(url).then(() => e.target.textContent = TT("Copied", "Copiado")).catch(() => {});
 }
 const busy = b => ["bSurge", "bVercel", "bNetlify", "bGithub"].forEach(id => $(id).disabled = b);
 const anyBusy = () => $("bSurge").disabled;
 function ready() {
-  if (!files.length && !hasContent()) { say("Drop some files or text first.", 1); return false; }
-  if (!$("title").value.trim()) { say("Add a title first.", 1); $("title").focus(); return false; }
-  if (total() > MAX_TOTAL) { say("The files add up to over 40 MB. Remove some.", 1); return false; }
+  if (!files.length && !hasContent()) { say(TT("Drop some files or text first.", "Suelta primero algunos archivos o texto."), 1); return false; }
+  if (!$("title").value.trim()) { say(TT("Add a title first.", "Añade primero un título."), 1); $("title").focus(); return false; }
+  if (total() > MAX_TOTAL) { say(TT("The files add up to over 40 MB. Remove some.", "Los archivos suman más de 40 MB. Quita algunos."), 1); return false; }
   $("slug").value = slugV(); updSuffix(); return true;
 }
 
@@ -650,17 +695,17 @@ function tarOf(list) { /* minimal USTAR; Surge strips the first path segment, he
   for (const p of parts) { out.set(p, at); at += p.length; }
   return out;
 }
-const wcall = async (path, opt) => { try { return await fetch(WORKER + path, opt); } catch { throw new Error("No connection to the Dropz server."); } };
+const wcall = async (path, opt) => { try { return await fetch(WORKER + path, opt); } catch { throw new Error(TT("No connection to the Dropz server.", "Sin conexión con el servidor de Dropz.")); } };
 const postJson = (path, body) => wcall(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 async function reply(r) { const d = await r.json().catch(() => ({})); if (!r.ok || !d.ok) throw new Error(d.error || "HTTP " + r.status); return d; }
 
 async function pubSurge() {
   if (!ready()) return;
   const token = $("stoken").value.trim();
-  if (!token) { $("surgeBox").open = true; return say("Get a free Surge token first (one tap below), then press Surge.sh again.", 1); }
+  if (!token) { $("surgeBox").open = true; return say(TT("Get a free Surge token first (one tap below), then press Surge.sh again.", "Primero consigue un token gratuito de Surge (un toque, más abajo) y vuelve a pulsar Surge.sh."), 1); }
   store("localStorage", "dz_surge", token);
-  if (slugV().length < 3) return say("Surge needs a page name of at least 3 characters.", 1);
-  busy(true); say("Publishing…");
+  if (slugV().length < 3) return say(TT("Surge needs a page name of at least 3 characters.", "Surge necesita un nombre de página de al menos 3 caracteres."), 1);
+  busy(true); say(TT("Publishing…", "Publicando…"));
   try {
     const slug = slugV(), url = `https://${slug}.surge.sh`, list = await bundle(url);
     const fd = new FormData();
@@ -672,20 +717,20 @@ async function pubSurge() {
     const err = ev.find(e => e.type === "error");
     if (err || !ev.some(e => e.type === "info")) throw new Error(err?.error?.message || err?.message || "Surge did not confirm the publish");
     live(url);
-  } catch (e) { say("Could not publish: " + esc(e.message), 1); }
+  } catch (e) { say(TT("Could not publish: ", "No se pudo publicar: ") + esc(e.message), 1); }
   busy(false);
 }
 $("getToken").onclick = async () => {
   const email = $("semail").value.trim(), password = $("spass").value;
-  if (!email || !password || !$("semail").checkValidity()) return say("Type your email and a Surge password first.", 1);
-  say("Getting your token…");
+  if (!email || !password || !$("semail").checkValidity()) return say(TT("Type your email and a Surge password first.", "Escribe primero tu email y una contraseña de Surge."), 1);
+  say(TT("Getting your token…", "Obteniendo tu token…"));
   try {
     const d = await reply(await postJson("/api/surge-token", { email, password }));
     $("stoken").value = d.token; store("localStorage", "dz_surge", d.token); $("spass").value = "";
-    say(d.verified ? "Token saved. Your email is verified." : "Token saved. Click the verification link Surge emailed you (check Spam), or sites expire after 90 minutes.");
+    say(d.verified ? TT("Token saved. Your email is verified.", "Token guardado. Tu email está verificado.") : TT("Token saved. Click the verification link Surge emailed you (check Spam), or sites expire after 90 minutes.", "Token guardado. Pulsa el enlace de verificación que Surge te envió por email (mira en Spam) o las webs caducan a los 90 minutos."));
   } catch (e) { say(esc(e.message), 1); }
 };
-$("forget").onclick = () => { store("localStorage", "dz_surge", null); $("stoken").value = ""; say("Token forgotten."); };
+$("forget").onclick = () => { store("localStorage", "dz_surge", null); $("stoken").value = ""; say(TT("Token forgotten.", "Token olvidado.")); };
 $("stoken").value = store("localStorage", "dz_surge") || "";
 
 /* ---------- draft kept in IndexedDB so files survive the Vercel / Netlify sign-in redirect ---------- */
@@ -716,16 +761,16 @@ async function nl(path, method = "GET", body, type = "application/json") {
   return r.json();
 }
 async function authNetlify() {
-  if (/^PASTE_/.test(NL_CLIENT_ID)) return say("Netlify is not set up yet: add its OAuth Client ID in index.html.", 1);
-  try { await saveDraft(); } catch { return say("Could not keep your files during sign-in. Try fewer or smaller files.", 1); }
+  if (/^PASTE_/.test(NL_CLIENT_ID)) return say(TT("Netlify is not set up yet: add its OAuth Client ID in index.html.", "Netlify aún no está configurado: añade su OAuth Client ID en index.html."), 1);
+  try { await saveDraft(); } catch { return say(TT("Could not keep your files during sign-in. Try fewer or smaller files.", "No se pudieron conservar tus archivos durante el inicio de sesión. Prueba con menos archivos o más pequeños."), 1); }
   const state = "nl." + crypto.randomUUID(); store("sessionStorage", "dz_nstate", state);
   location.assign("https://app.netlify.com/authorize?" + new URLSearchParams({ client_id: NL_CLIENT_ID, response_type: "token", redirect_uri: NL_REDIRECT, state }));
 }
 async function pubNetlify(canSignIn) {
   if (!ready()) return;
-  if ((location.origin + location.pathname.replace(/index\.html$/, "")).replace(/\/?$/, "/") !== NL_REDIRECT) return say("Netlify publishing only works from " + link(NL_REDIRECT), 1);
+  if ((location.origin + location.pathname.replace(/index\.html$/, "")).replace(/\/?$/, "/") !== NL_REDIRECT) return say(TT("Netlify publishing only works from ", "Publicar en Netlify solo funciona desde ") + link(NL_REDIRECT), 1);
   if (!store("sessionStorage", "dz_ntoken")) return authNetlify();
-  busy(true); say("Publishing…");
+  busy(true); say(TT("Publishing…", "Publicando…"));
   try {
     const name = slugV(); let saved = {}; try { saved = JSON.parse(store("localStorage", "dz_nsites") || "{}"); } catch {}
     let site; if (saved[name]) { try { site = await nl("/sites/" + saved[name]); } catch (e) { if (e.status !== 404) throw e; } }
@@ -741,11 +786,11 @@ async function pubNetlify(canSignIn) {
     for (const [f, s, bytes] of up) if ((dep.required || []).includes(s)) await nl(`/deploys/${dep.id}/files/${f.split("/").map(encodeURIComponent).join("/")}`, "PUT", bytes, "application/octet-stream");
     for (let i = 0; i < 40 && dep.state !== "ready"; i++) { await wait(1000); dep = await nl("/deploys/" + dep.id); if (dep.state === "error") throw new Error("deploy error"); }
     if (dep.state !== "ready") throw new Error("timeout");
-    live(url, link("https://app.netlify.com/projects/" + site.name + "/configuration/general/#project-visibility", "If it asks for a password, make the site public"));
+    live(url, link("https://app.netlify.com/projects/" + site.name + "/configuration/general/#project-visibility", TT("If it asks for a password, make the site public", "Si pide contraseña, haz la web pública")));
   } catch (e) {
     console.error(e);
     if (e.status === 401) { store("sessionStorage", "dz_ntoken", null); if (canSignIn) { busy(false); return authNetlify(); } }
-    say(e.taken ? "That page name is taken on Netlify. Try another." : "Could not publish to Netlify.", 1);
+    say(e.taken ? TT("That page name is taken on Netlify. Try another.", "Ese nombre de página ya está en uso en Netlify. Prueba con otro.") : TT("Could not publish to Netlify.", "No se pudo publicar en Netlify."), 1);
   }
   busy(false);
 }
@@ -764,7 +809,7 @@ async function vc(path, body) {
   return r.json();
 }
 async function authVercel() {
-  try { await saveDraft(); } catch { return say("Could not keep your files during sign-in. Try fewer or smaller files.", 1); }
+  try { await saveDraft(); } catch { return say(TT("Could not keep your files during sign-in. Try fewer or smaller files.", "No se pudieron conservar tus archivos durante el inicio de sesión. Prueba con menos archivos o más pequeños."), 1); }
   const state = "vc." + crypto.randomUUID(); store("sessionStorage", "dz_vstate", state);
   location.assign(`https://vercel.com/integrations/${VC_SLUG}/new?` + new URLSearchParams({ state }));
 }
@@ -783,19 +828,19 @@ async function vcHost(name) { /* Vercel adds a suffix when <name>.vercel.app bel
 }
 async function pubVercel(canSignIn) {
   if (!ready()) return;
-  if ((location.origin + location.pathname.replace(/index\.html$/, "")).replace(/\/?$/, "/") !== VC_REDIRECT) return say("Vercel publishing only works from " + link(VC_REDIRECT), 1);
+  if ((location.origin + location.pathname.replace(/index\.html$/, "")).replace(/\/?$/, "/") !== VC_REDIRECT) return say(TT("Vercel publishing only works from ", "Publicar en Vercel solo funciona desde ") + link(VC_REDIRECT), 1);
   if (!store("sessionStorage", "dz_vtoken")) return authVercel();
-  busy(true); say("Publishing…");
+  busy(true); say(TT("Publishing…", "Publicando…"));
   try {
     const name = slugV();
     await vcDeploy(name, "https://" + name + ".vercel.app");
     const host = await vcHost(name);
     if (host !== name + ".vercel.app") await vcDeploy(name, "https://" + host); /* fix absolute links in the share tags */
-    live("https://" + host, link("https://vercel.com/dashboard", "Manage on Vercel"));
+    live("https://" + host, link("https://vercel.com/dashboard", TT("Manage on Vercel", "Gestionar en Vercel")));
   } catch (e) {
     console.error(e);
     if (e.status === 401 || e.status === 403) { store("sessionStorage", "dz_vtoken", null); store("sessionStorage", "dz_vteam", null); if (canSignIn) { busy(false); return authVercel(); } }
-    say(e.status === 409 ? "That page name is taken on Vercel. Try another." : "Could not publish to Vercel." + (e.detail ? " (" + esc(e.detail) + ")" : ""), 1);
+    say(e.status === 409 ? TT("That page name is taken on Vercel. Try another.", "Ese nombre de página ya está en uso en Vercel. Prueba con otro.") : TT("Could not publish to Vercel.", "No se pudo publicar en Vercel.") + (e.detail ? " (" + esc(e.detail) + ")" : ""), 1);
   }
   busy(false);
 }
@@ -810,7 +855,7 @@ const gitSha = async bytes => {
 async function pubGithub() {
   if (!ready()) return;
   const user = $("ghuser").value.trim(), tok = $("ghtoken").value.trim();
-  if (!user || !tok) { $("ghBox").open = true; return say("Add your GitHub username and token first, then press GitHub again.", 1); }
+  if (!user || !tok) { $("ghBox").open = true; return say(TT("Add your GitHub username and token first, then press GitHub again.", "Añade primero tu usuario y token de GitHub y vuelve a pulsar GitHub."), 1); }
   store("localStorage", "dz_ghuser", user); store("sessionStorage", "dz_ghtoken", tok);
   store("localStorage", "dz_ghtoken", $("remember").checked ? tok : null); store("localStorage", "dz_remember", $("remember").checked ? "1" : null);
   const gh = async (p, m = "GET", b) => {
@@ -818,14 +863,14 @@ async function pubGithub() {
     if (!r.ok) { const d = await r.json().catch(() => ({})); throw Object.assign(new Error("GitHub " + r.status), { status: r.status, gh: d.message || "" }); }
     return r.status === 204 ? null : r.json().catch(() => null);
   };
-  busy(true); say("Connecting to GitHub…");
+  busy(true); say(TT("Connecting to GitHub…", "Conectando con GitHub…"));
   try {
     const owner = (await gh("/user")).login;
     if (owner.toLowerCase() !== user.toLowerCase()) throw Object.assign(new Error("mismatch"), { mismatch: owner });
     const repo = slugV(), base = `https://${owner.toLowerCase()}.github.io/${repo}`;
     let info = await gh(`/repos/${owner}/${repo}`).catch(e => { if (e.status === 404) return null; throw e; });
     let mine = []; try { mine = JSON.parse(store("localStorage", "dz_repos") || "[]"); } catch {}
-    if (info && !mine.includes(owner + "/" + repo) && !confirm(`The repository "${repo}" already exists. Replace its files?`)) { busy(false); return say(""); }
+    if (info && !mine.includes(owner + "/" + repo) && !confirm(TT(`The repository "${repo}" already exists. Replace its files?`, `El repositorio "${repo}" ya existe. ¿Reemplazar sus archivos?`))) { busy(false); return say(""); }
     const fresh = !info;
     if (fresh) info = await gh("/user/repos", "POST", { name: repo, description: ($("title").value.trim() || repo).slice(0, 150) + " (made with Dropz)", homepage: base, private: false, auto_init: true, has_issues: false, has_projects: false, has_wiki: false });
     const branch = info.default_branch || "main"; if (fresh) await wait(2000);
@@ -834,7 +879,7 @@ async function pubGithub() {
     const list = await bundle(base); list.push([".nojekyll", new Uint8Array([10])]);
     let i = 0;
     for (const [f, bytes] of list) {
-      say(`Uploading ${++i}/${list.length}…`);
+      say(TT(`Uploading ${++i}/${list.length}…`, `Subiendo ${++i}/${list.length}…`));
       if (cur[f] && cur[f] === await gitSha(bytes)) continue;
       for (let t = 0; ; t++) {
         try {
@@ -845,18 +890,153 @@ async function pubGithub() {
     }
     await gh(`/repos/${owner}/${repo}/pages`, "POST", { build_type: "legacy", source: { branch, path: "/" } }).catch(e => { if (![409, 422].includes(e.status)) throw e; });
     if (!mine.includes(owner + "/" + repo)) store("localStorage", "dz_repos", JSON.stringify([...mine, owner + "/" + repo]));
-    live(base + "/", link(`https://github.com/${owner}/${repo}`, "Open the repository") + "<br><small>GitHub Pages can take a minute or two to appear the first time.</small>");
+    live(base + "/", link(`https://github.com/${owner}/${repo}`, TT("Open the repository", "Abrir el repositorio")) + "<br><small>" + TT("GitHub Pages can take a minute or two to appear the first time.", "GitHub Pages puede tardar uno o dos minutos en mostrarla la primera vez.") + "</small>");
   } catch (e) {
     console.error(e);
-    say(e.mismatch ? `That token belongs to "${esc(e.mismatch)}", not "${esc(user)}".` : e.status === 401 ? "GitHub rejected the token." :
-      e.status === 403 || e.status === 404 ? "The token lacks permission (needs Administration, Contents and Pages read and write)." + (e.gh ? " (" + esc(e.gh) + ")" : "") :
-      e.status === 422 ? "That repository name is not available. Try another page name." : "Could not publish to GitHub." + (e.gh ? " (" + esc(e.gh) + ")" : ""), 1);
+    say(e.mismatch ? TT(`That token belongs to "${esc(e.mismatch)}", not "${esc(user)}".`, `Ese token pertenece a "${esc(e.mismatch)}", no a "${esc(user)}".`) : e.status === 401 ? TT("GitHub rejected the token.", "GitHub ha rechazado el token.") :
+      e.status === 403 || e.status === 404 ? TT("The token lacks permission (needs Administration, Contents and Pages read and write).", "Al token le faltan permisos (necesita Administration, Contents y Pages en lectura y escritura).") + (e.gh ? " (" + esc(e.gh) + ")" : "") :
+      e.status === 422 ? TT("That repository name is not available. Try another page name.", "Ese nombre de repositorio no está disponible. Prueba con otro nombre de página.") : TT("Could not publish to GitHub.", "No se pudo publicar en GitHub.") + (e.gh ? " (" + esc(e.gh) + ")" : ""), 1);
   }
   busy(false);
 }
 $("ghuser").value = store("localStorage", "dz_ghuser") || "";
 $("ghtoken").value = store("sessionStorage", "dz_ghtoken") || store("localStorage", "dz_ghtoken") || "";
 $("remember").checked = !!store("localStorage", "dz_remember");
+
+
+/* ---------- language: one switch for the app and the page it makes (same flag button as Gatit) ---------- */
+const FLAG = {
+es:`<svg viewBox="0 0 750 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="750" height="500" fill="#c60b1e"/><rect y="125" width="750" height="250" fill="#ffc400"/></svg>`,
+en:`<svg viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="60" height="30" fill="#012169"/><path d="M0 0L60 30M60 0L0 30" stroke="#fff" stroke-width="6"/><path d="M0 0L60 30M60 0L0 30" stroke="#c8102e" stroke-width="3"/><path d="M30 0V30M0 15H60" stroke="#fff" stroke-width="10"/><path d="M30 0V30M0 15H60" stroke="#c8102e" stroke-width="6"/></svg>`};
+const SHARE = { en: "Turn your files into a website with Dropz:", es: "Convierte tus archivos en una web con Dropz:" };
+const SHARE_LABEL = { en: "Share on WhatsApp", es: "Compartir por WhatsApp" };
+const HELP_LABEL = { en: "About Dropz & how publishing works", es: "Sobre Dropz y cómo se publica" };
+const SWITCH_TO = { en: "Cambiar a español", es: "Switch to English" };
+const HELP_ES = `<h2 id="helpT">Cómo funciona Dropz y para qué sirve</h2>
+<div class="intro">
+<p><b>Qué hace:</b> suelta textos, imágenes, PDF, vídeos, audio, un ZIP o una carpeta entera (hasta 40 MB) y Dropz lo convierte en una web de una página limpia y adaptable. Rellena por ti el título, la descripción, el nombre de la página y el color de acento, y lee archivos de texto o Markdown en campos editables (sobre ti, servicios, horario, enlaces de contacto). Las fotos HEIC del iPhone se convierten a JPEG y las fotos grandes se reducen a unos 1800 px. Si tu carpeta ya tiene un <code>index.html</code>, Dropz publica tu web tal cual.</p>
+<p><b>Por qué es útil:</b> sin herramientas de compilación, sin cuenta de Dropz, sin ataduras. Todo funciona en tu navegador. Mira la vista previa, descarga un ZIP listo para alojar cuando quieras o publica en tu propia cuenta de Surge, Vercel, Netlify o GitHub con un clic.</p>
+</div>
+<h3>Surge.sh</h3>
+<p>Lo más fácil: escribe tu email y una contraseña <b>nueva</b> de Surge (no la de tu email), pulsa <b>Conseguir token gratis</b> y haz clic en el enlace del email de verificación de Surge (mira en Spam) para que las webs sigan en línea pasados los 90 minutos.</p>
+<details><summary>Conseguir el token desde la línea de comandos</summary>
+<p class="chk">Para publicar solo hace falta el campo <b>Token de Surge</b>. Los campos de email y contraseña son solo una ayuda para <b>Conseguir token gratis</b>.</p>
+<ol>
+<li><b>Inicia sesión con un email limpio.</b> En la Terminal ejecuta <code>npx surge login</code>, escribe un email que no hayas usado con Surge y elige una contraseña.<br><span class="chk">Comprobación: no hay error de inicio de sesión ni de contraseña, y <code>npx surge whoami</code> muestra tu email de Surge.</span></li>
+<li><b>Imprime el token.</b> Ejecuta <code>npx surge token</code>.<br><span class="chk">Comprobación: aparece una cadena de token. Cópiala sin espacios de más.</span></li>
+<li><b>Pégalo en Dropz.</b> Abre <b>Cuenta de Surge</b>, pégalo en <b>Token de Surge</b> y pulsa <b>Surge.sh</b>.<br><span class="chk">Comprobación: Dropz dice Publicando… en lugar de pedirte un token.</span></li>
+</ol></details>
+<details><summary>¿No llegó el email de verificación?</summary>
+<ul>
+<li><b>Cuenta existente o error de escritura:</b> Surge no reenvía el email de bienvenida a una dirección ya registrada. Revisa cómo la escribiste o prueba con otra bandeja o alias.</li>
+<li><b>Filtros del proveedor o de Spam:</b> Gmail y los servidores de empresa pueden descartar correos automáticos antes de llegar a Spam. Prueba con una segunda dirección tuya.</li>
+<li><b>El ayudante no guarda el token:</b> si <code>npx surge token</code> funciona pero <b>Conseguir token gratis</b> falla, abre las DevTools del navegador, pestaña Network, y mira la respuesta de <code>surge-token</code>. Su mensaje de error indica qué recibió el Worker de Dropz desde Surge.</li>
+<li>Puedes probar a publicar mientras esperas, pero las webs de Surge sin verificar pueden caducar a los 90 minutos.</li>
+</ul></details>
+<details><summary>¿Ya tienes cuenta de Surge? Recupera tu token</summary>
+<ul>
+<li><b>Doble factor, passkey o inicio con Google/GitHub:</b> ejecuta <code>npx surge login --browser</code> y aprueba en el navegador. Luego ejecuta <code>npx surge token</code> y pega el resultado en <b>Token de Surge</b>. Las cuentas con doble factor no pueden usar el formulario de email y contraseña de Dropz.</li>
+<li><b>Contraseña olvidada:</b> ejecuta <code>npx surge login</code> y escribe mal la contraseña tres veces; Surge te ofrece enviarte instrucciones por email. También puedes ejecutar <code>curl -X POST "https://surge.surge.sh/token/reset/tu@ejemplo.com"</code> con tu propia dirección. Responde <code>201</code> tenga o no cuenta esa dirección.</li>
+<li><b>No llega el email de restablecimiento:</b> mira en Spam, Promociones y Todos, actualiza la herramienta con <code>npm install -g surge</code> o prueba otra red, o escribe a <code>support@surge.sh</code> (también es la vía si ya no tienes acceso a ese buzón).</li>
+<li><b>Solo quieres probar Dropz ya:</b> usa un email o alias nuevo con <code>npx surge login</code>. Surge crea la cuenta en el primer inicio de sesión.</li>
+</ul></details>
+<details><summary>¿En un iPhone? Consigue un token de Surge</summary>
+<p class="chk">Safari no tiene línea de comandos, pero el formulario <b>Conseguir token gratis</b> funciona en Safari. Usa esto solo si falla o si tu cuenta ya existe.</p>
+<ul>
+<li><b>App Atajos:</b> crea un atajo con <b>Texto</b> (<code>email:contraseña</code>), luego <b>Codificar</b> (Base64), luego <b>Obtener contenido de URL</b>: método <b>POST</b>, URL <code>https://surge.surge.sh/token</code>, cabecera <code>Authorization</code> = <code>Basic </code> más el texto codificado. Añade <b>Obtener valor del diccionario</b> para <code>token</code> y <b>Copiar al portapapeles</b>, y pégalo en <b>Token de Surge</b>. Un <code>403</code> con <code>mfa</code> significa que el doble factor está activado, así que usa un ordenador o SSH. La contraseña queda en el atajo como texto plano: usa una contraseña solo para Surge y borra el atajo después.</li>
+<li><b>App de SSH u otro ordenador:</b> ejecuta <code>npx surge login</code> (o <code>npx surge login --browser</code>) y luego <code>npx surge token</code>. Para un token separado con etiqueta, <code>npx surge tokens add -m "dropz-iphone"</code> (se muestra una sola vez, cópialo enseguida). Pásalo con el Portapapeles universal o AirDrop y pégalo en Dropz.</li>
+<li><b>Restablecer desde el iPhone:</b> una acción <b>Obtener contenido de URL</b> con método <b>POST</b> a <code>https://surge.surge.sh/token/reset/tu@ejemplo.com</code> envía las instrucciones. Revisa Mail y Spam.</li>
+<li><b>¿Sigues atascado?</b> Publica con <b>Vercel</b>, <b>Netlify</b>, <b>GitHub</b> o <b>ZIP</b>. Ninguno necesita un token de Surge.</li>
+</ul></details>
+<h3>Vercel</h3>
+<p>Una redirección de inicio de sesión una sola vez. Tus archivos y el título se guardan en tu dispositivo y vuelven cuando regresas. Publica en tu propia cuenta.</p>
+<h3>Netlify</h3>
+<p>Inicio de sesión una sola vez en tu navegador. Tu borrador vuelve automáticamente. Si una web nueva pide contraseña, usa el enlace que aparece tras publicar para poner la visibilidad en Pública.</p>
+<h3>GitHub</h3>
+<ol>
+<li>Abre <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">un nuevo token detallado</a> (o Settings, Developer settings, Personal access tokens, Fine-grained tokens).</li>
+<li>Pon un nombre y una caducidad, <b>Resource owner</b> = tu cuenta, <b>Repository access</b> = All repositories (para que Dropz pueda crear el repositorio) y <b>Administration</b>, <b>Contents</b> y <b>Pages</b> = Read and write.</li>
+<li>Copia el token enseguida, porque GitHub lo muestra una sola vez. Escribe tu usuario y el token en <b>Cuenta de GitHub</b> (marca <b>Recordar en este dispositivo</b> para pegarlo una sola vez) y pulsa <b>GitHub</b> otra vez.<br><span class="chk">Comprobación: desaparece el aviso de credenciales que faltan y Dropz empieza a publicar.</span></li>
+</ol>
+<details><summary>¿Puedo reutilizar un token antiguo y dónde está?</summary>
+<ul>
+<li><b>Reutilizar:</b> sí, si no ha caducado ni se ha revocado y está permitido para el repositorio u organización. Es decir, un token detallado con Administration, Contents y Pages en Read and write, o un token clásico con el permiso <code>repo</code> (si tu organización permite tokens clásicos).</li>
+<li><b>Encontrarlo:</b> las páginas de tokens de GitHub solo muestran el nombre, la caducidad y los permisos, nunca el secreto. Busca donde lo guardaste: un gestor de contraseñas, el autorrelleno del navegador, tus notas o un asistente de credenciales de Git (Llavero de macOS, Administrador de credenciales de Windows, <code>~/.git-credentials</code>). Si no lo encuentras, crea uno nuevo.</li>
+<li><b>Si falla:</b> un <code>401</code> suele significar un token caducado, revocado o mal escrito. Un <code>403</code> suele significar permisos que faltan, un email sin verificar o un propietario de la organización que aún debe aprobar el token.</li>
+<li>El token va directo de tu navegador a <code>api.github.com</code>. Revoca los tokens de prueba en GitHub después y deja sin marcar <b>Recordar en este dispositivo</b> en dispositivos compartidos.</li>
+</ul></details>
+<h3>ZIP</h3>
+<p>Descarga un paquete independiente que puedes subir a cualquier sitio.</p>`;
+/* [selector, how, Spanish]  how: t = textContent, h = innerHTML, p = placeholder, a = aria-label, i = title, n = last text node */
+const I18N = [
+  ["header .tag", "t", "Suelta tus archivos. Consigue una web."],
+  ["#rbar b", "t", "Tienes un borrador sin terminar"],
+  ["#rbar .note", "t", "Tus últimos cambios se guardaron en este dispositivo."],
+  ["#rRestore", "t", "Recuperar borrador"], ["#rNew", "t", "Empezar de nuevo"],
+  ["#drop", "a", "Suelta los archivos aquí o pulsa Intro para elegirlos"],
+  ["#drop b", "t", "Suelta los archivos aquí"],
+  ["#drop small", "t", "Texto o Markdown, imágenes (también HEIC), PDF, vídeo, audio, CSS/JS, un ZIP o una carpeta entera"],
+  ["#pickFiles", "t", "Elegir archivos"], ["#pickDir", "t", "Elegir carpeta"],
+  ["fieldset:nth-of-type(1) legend", "h", "Datos de la página <small class=\"note\">rellenados por ti, cambia lo que quieras</small>"],
+  ["label[for=title]", "t", "Título"], ["label[for=desc]", "t", "Descripción"], ["label[for=slug]", "t", "Nombre de la página"],
+  ["#slug", "p", "mi-pagina"], ["label[for=color]", "t", "Color de acento"],
+  ["#content legend", "h", "Contenido <small class=\"note\">opcional, los archivos de texto lo rellenan por ti</small>"],
+  ["label[for=bio]", "t", "Sobre ti / bio"], ["label[for=services]", "t", "Servicios / elementos (uno por línea)"],
+  ["label[for=hours]", "t", "Horario / notas (uno por línea)"],
+  ["label[for=links]", "t", "Enlaces de contacto (uno por línea: Texto | url, mailto: o tel:)"],
+  ["#links", "p", "Email | mailto:yo@sitio.com"],
+  ["#content details summary", "t", "HTML personalizado (va al final)"],
+  ["#pvcard > b", "t", "Vista previa"], ["#dm", "t", "Móvil"], ["#dd", "t", "Escritorio"], ["#pvOpen", "t", "Abrir página completa"],
+  ["#prev", "i", "Vista previa"],
+  ["#pvcard + .card > b", "t", "Publica con un clic"], ["#bZip", "t", "Descargar ZIP"],
+  ["#surgeBox summary", "t", "Cuenta de Surge"], ["label[for=stoken]", "t", "Token de Surge"],
+  ["#stoken", "p", "Pega un token o consigue uno abajo"], ["label[for=semail]", "t", "Email"],
+  ["label[for=spass]", "t", "Contraseña nueva de Surge (no la de tu email). Se envía una vez al Worker y no se guarda."],
+  ["#getToken", "t", "Conseguir token gratis"], ["#forget", "t", "Olvidar token"],
+  ["#surgeBox .note:nth-of-type(1)", "t", "Mira tu bandeja de entrada (y Spam) por el enlace de verificación de Surge, o las webs nuevas dejan de funcionar a los 90 minutos."],
+  ["#surgeBox .note:nth-of-type(2)", "h", "¿No llega el email o falla el botón? Ejecuta <code>npx surge login</code>, luego <code>npx surge token</code>, y pega el token arriba. Para publicar solo hace falta el token. ¿Cuenta con doble factor? Usa <code>npx surge login --browser</code>. En iPhone, mira el botón <b>i</b>."],
+  ["#ghBox summary", "t", "Cuenta de GitHub"], ["label[for=ghuser]", "t", "Usuario"], ["label[for=ghtoken]", "t", "Token detallado (fine-grained)"],
+  ["#ghtoken", "p", "Administration + Contents + Pages: lectura y escritura"],
+  ["label:has(#remember)", "n", "Recordar en este dispositivo"],
+  ["#ghBox .note:nth-of-type(1)", "t", "El token va solo a api.github.com, nunca al servidor de Dropz."],
+  ["#ghBox .note:nth-of-type(2)", "h", "¿Necesitas un token? Crea uno <a href=\"https://github.com/settings/personal-access-tokens/new\" target=\"_blank\" rel=\"noopener\">detallado</a> (All repositories; Administration, Contents, Pages: lectura y escritura). Un token antiguo sirve si sigue vigente, pero GitHub no lo vuelve a mostrar: mira en tu gestor de contraseñas. Más ayuda: el botón <b>i</b>."],
+  ["#ghBox ~ .note", "t", "Vercel y Netlify te piden iniciar sesión una vez y luego publican en tu propia cuenta."],
+  ["#helpX", "a", "Cerrar"]
+];
+const LG = () => document.documentElement.lang === "es" ? "es" : "en";
+const TT = (en, es) => LG() === "es" ? es : en;
+function applyLang(lang) {
+  document.documentElement.lang = lang;
+  for (const [sel, how, es] of I18N) {
+    const el = document.querySelector(sel); if (!el) continue;
+    const key = "en_" + how, load = () => how === "t" ? el.textContent : how === "h" ? el.innerHTML : how === "p" ? el.placeholder : how === "a" ? el.getAttribute("aria-label") : how === "i" ? el.title : (el.lastChild ? el.lastChild.nodeValue : "");
+    if (!(key in el.dataset)) el.dataset[key] = load();
+    const v = lang === "es" ? es : el.dataset[key];
+    if (how === "t") el.textContent = v; else if (how === "h") el.innerHTML = v; else if (how === "p") el.placeholder = v;
+    else if (how === "a") el.setAttribute("aria-label", v); else if (how === "i") el.title = v;
+    else if (el.lastChild) el.lastChild.nodeValue = v;
+  }
+  const hb = $("helpBody"); if (!("en" in hb.dataset)) hb.dataset.en = hb.innerHTML;
+  hb.innerHTML = lang === "es" ? HELP_ES : hb.dataset.en;
+  $("uilang").innerHTML = FLAG[lang === "es" ? "en" : "es"]; /* shows the flag of the language you will switch to */
+  $("uilang").title = $("uilang").ariaLabel = SWITCH_TO[lang];
+  $("info").setAttribute("aria-label", HELP_LABEL[lang]); $("info").title = HELP_LABEL[lang];
+  document.title = lang === "es" ? "Dropz: suelta archivos, consigue una web" : "Dropz: drop files, get a website";
+  shareLink();
+  try { renderList(); updSuffix(); if (files.length || hasContent()) preview(); } catch {}
+}
+/* WhatsApp: computers go straight to WhatsApp Web, phones straight to the app (no wa.me "continue to chat" screen) */
+function shareLink() {
+  const a = $("share"), lang = LG(), ua = navigator.userAgent;
+  const text = encodeURIComponent(SHARE[lang] + " https://easylandx.github.io/drop/");
+  const mobile = /Android|iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  a.removeAttribute("target"); a.removeAttribute("rel");
+  if (mobile) a.href = "whatsapp://send?text=" + text;
+  else { a.href = "https://web.whatsapp.com/send?text=" + text; a.target = "_blank"; a.rel = "noopener"; }
+  a.setAttribute("aria-label", SHARE_LABEL[lang]); a.title = SHARE_LABEL[lang];
+}
+$("uilang").onclick = () => { const l = LG() === "es" ? "en" : "es"; store("localStorage", "dz_lang", l); applyLang(l); };
+applyLang(store("localStorage", "dz_lang") || (/^es/i.test(navigator.language) ? "es" : "en"));
 
 (() => {
   const d = $("help"), b = $("info");
@@ -868,7 +1048,7 @@ $("remember").checked = !!store("localStorage", "dz_remember");
 })();
 $("bZip").onclick = async () => {
   if (!ready()) return;
-  if (!window.JSZip) return say("The ZIP library did not load. Check your connection and reload.", 1);
+  if (!window.JSZip) return say(TT("The ZIP library did not load. Check your connection and reload.", "No se cargó la librería ZIP. Revisa tu conexión y recarga."), 1);
   try {
     const z = new JSZip(), name = slugV();
     for (const [path, bytes] of await bundle("")) z.file(path, bytes);
@@ -877,8 +1057,8 @@ $("bZip").onclick = async () => {
     a.href = URL.createObjectURL(blob); a.download = name + ".zip";
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-    say("Downloaded <b>" + esc(name) + ".zip</b>. Unzip it and upload the folder to any host.");
-  } catch (e) { say("Could not make the ZIP: " + esc(e.message), 1); }
+    say(TT("Downloaded <b>", "Descargado <b>") + esc(name) + TT(".zip</b>. Unzip it and upload the folder to any host.", ".zip</b>. Descomprímelo y sube la carpeta a cualquier alojamiento."));
+  } catch (e) { say(TT("Could not make the ZIP: ", "No se pudo crear el ZIP: ") + esc(e.message), 1); }
 };
 $("bSurge").onclick = () => { if (!anyBusy()) pubSurge(); };
 $("bVercel").onclick = () => { if (!anyBusy()) pubVercel(true); };
@@ -906,22 +1086,24 @@ $("bGithub").onclick = () => { if (!anyBusy()) pubGithub(); };
     history.replaceState(null, "", location.pathname + location.search); /* keep the token out of the address bar */
     await restoreDraft();
     if (h.get("access_token") && expected && h.get("state") === expected) { store("sessionStorage", "dz_ntoken", h.get("access_token")); pubNetlify(false); }
-    else say("Netlify sign-in was cancelled or failed.", 1);
+    else say(TT("Netlify sign-in was cancelled or failed.", "El inicio de sesión en Netlify se canceló o falló."), 1);
   } else if ((q.get("state") || "").startsWith("vc.")) {
     const expected = store("sessionStorage", "dz_vstate"); store("sessionStorage", "dz_vstate", null);
     history.replaceState(null, "", location.pathname + location.hash);
     await restoreDraft();
-    if (!q.get("code") || q.get("state") !== expected) return say("Vercel sign-in was cancelled or failed.", 1);
-    say("Signing in to Vercel…");
+    if (!q.get("code") || q.get("state") !== expected) return say(TT("Vercel sign-in was cancelled or failed.", "El inicio de sesión en Vercel se canceló o falló."), 1);
+    say(TT("Signing in to Vercel…", "Iniciando sesión en Vercel…"));
     try {
       const r = await fetch(WORKER + "/api/vercel-token", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: q.get("code"), redirect_uri: VC_REDIRECT }) });
       const d = await r.json();
       if (!r.ok || !d.access_token) throw new Error(d.error || r.status);
       store("sessionStorage", "dz_vtoken", d.access_token); store("sessionStorage", "dz_vteam", d.team_id || null);
       pubVercel(false);
-    } catch (e) { console.error(e); say("Could not sign in to Vercel: " + esc(e.message), 1); }
+    } catch (e) { console.error(e); say(TT("Could not sign in to Vercel: ", "No se pudo iniciar sesión en Vercel: ") + esc(e.message), 1); }
   }
 })();
+
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 </script>
 </body>
 </html>

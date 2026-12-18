@@ -1,0 +1,21 @@
+{
+  "id": "/drop/",
+  "name": "Dropz: drop files, get a website",
+  "short_name": "Dropz",
+  "description": "Drop texts, images, PDFs, videos or a ZIP. Dropz builds a one-page website and publishes it to Surge, Vercel, Netlify or GitHub.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "/drop/",
+  "scope": "/drop/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f5f1ff",
+  "theme_color": "#FF2E7E",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
