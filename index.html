@@ -352,6 +352,8 @@ async function addFiles(pairs) {
   else if (read || conv || shr) say([read ? `Read ${read} text file${read === 1 ? "" : "s"} into the fields.` : "", conv ? `Converted ${conv} HEIC photo${conv === 1 ? "" : "s"} to JPEG.` : "", shr ? `Shrank ${shr} large photo${shr === 1 ? "" : "s"}.` : "", "Check every field before publishing."].filter(Boolean).join(" "));
   else say("");
 }
+/* The preview iframe is sandboxed without allow-same-origin (so dropped scripts cannot reach your tokens), and Chrome refuses blob: URLs from the parent there. data: URLs work. */
+const dataOf = f => f.data || (f.data = "data:" + (MIME[ext(f.path)] || f.mime || "application/octet-stream") + ";base64," + b64(f.bytes));
 function add(it) {
   it.kind = kindOf(it.path, it.mime);
   const type = MIME[ext(it.path)] || it.mime || "application/octet-stream";
@@ -463,7 +465,7 @@ function preview() {
   if (!files.length && !hasContent()) return;
   if (own()) return ownPreview();
   outNames(); ownKey = ""; $("pvnote").textContent = "";
-  lastHtml = page(f => f.url, ""); $("prev").srcdoc = lastHtml;
+  lastHtml = page(f => dataOf(f), ""); $("prev").srcdoc = lastHtml;
 }
 
 /* ---------- preview of a dropped site (a folder or ZIP with its own index.html) ---------- */
@@ -482,15 +484,15 @@ const tailOf = ref => (ref.match(/[?#].*$/) || [""])[0];
 function localUrl(ref, dir) {
   const f = resolveLocal(ref, dir); if (!f) return ref;
   if (/\.html?$/i.test(f.path)) return ref; /* other pages are opened by the click handler below */
-  return (/\.css$/i.test(f.path) ? cssUrl(f) : f.url) + tailOf(ref);
+  return (/\.css$/i.test(f.path) ? cssUrl(f) : dataOf(f)) + tailOf(ref);
 }
 function cssUrl(f) { /* a stylesheet whose own url(...) files point at their blob URLs */
   if (cssCache.has(f.path)) return cssCache.get(f.path);
-  if (cssBusy.has(f.path)) return f.url;
+  if (cssBusy.has(f.path)) return dataOf(f);
   cssBusy.add(f.path);
   const d = dirOf(f.path), t = dec(f.bytes).replace(/url\(\s*(['"]?)([^)'"]+)\1\s*\)/gi, (m, q, v) => `url(${q}${localUrl(v, d)}${q})`);
   cssBusy.delete(f.path);
-  const u = URL.createObjectURL(new Blob([t], { type: "text/css" })); cssCache.set(f.path, u); return u;
+  const u = "data:text/css;charset=utf-8;base64," + b64(new TextEncoder().encode(t)); cssCache.set(f.path, u); return u;
 }
 function rewriteHtml(html, dir) {
   const ATTR = /(\s(?:src|href|poster|data-src|data-bg|data-original|data-lazy-src|data-full|data-large|data-image)\s*=\s*)(?:(["'])([\s\S]*?)\2|([^\s"'>]+))/gi;
@@ -545,7 +547,7 @@ function ownPreview() {
   if (key === ownKey) return; ownKey = key;
   cssCache.forEach(u => URL.revokeObjectURL(u)); cssCache.clear();
   lastHtml = rewriteHtml(dec(f.bytes), dirOf(f.path));
-  const map = {}; files.forEach(x => { if (!/\.html?$/i.test(x.path)) map[x.path.toLowerCase()] = /\.css$/i.test(x.path) ? cssUrl(x) : x.url; });
+  const map = {}; files.forEach(x => { if (!/\.html?$/i.test(x.path)) map[x.path.toLowerCase()] = /\.css$/i.test(x.path) ? cssUrl(x) : dataOf(x); });
   const cfg = JSON.stringify({ map, dir: dirOf(f.path) }).replace(/</g, "\\u003c");
   $("prev").srcdoc = lastHtml + `<script>${NAVJS}<\/script><script>${SHIMJS}(${cfg})<\/script>`;
   $("pvnote").textContent = ownPage.toLowerCase() === "index.html" ? "This is your own site, exactly as it will be published." : `Showing ${ownPage}. Reload the page to go back to the home page.`;
