@@ -70,6 +70,7 @@ footer{text-align:center;color:#665a70;font-size:.85rem;padding:0 18px 28px}
     <div class="hosts">
       <button class="main" id="bSurge">Surge.sh</button><button class="main" id="bVercel">Vercel</button>
       <button class="main" id="bNetlify">Netlify</button><button class="main" id="bGithub">GitHub</button>
+      <button type="button" id="bZip" style="grid-column:1/-1">Download ZIP</button>
     </div>
     <div id="status" role="status"></div>
     <details id="surgeBox"><summary>Surge account</summary>
@@ -93,8 +94,8 @@ footer{text-align:center;color:#665a70;font-size:.85rem;padding:0 18px 28px}
 
 <script>
 const WORKER = "https://dropz.paniaguai.workers.dev";
-const NL_CLIENT_ID = "PASTE_NETLIFY_CLIENT_ID";            // Netlify OAuth app, redirect URI = NL_REDIRECT
-const NL_REDIRECT = "https://easylandx.github.io/dropz";    // no trailing slash
+const NL_CLIENT_ID = "jeu0VdfJF_kETFUvZCAN-WPwq3gJMvNmMfqSIzcWiFM"; // Netlify OAuth app (public id), redirect URI = NL_REDIRECT
+const NL_REDIRECT = "https://easylandx.github.io/dropz/";   // trailing slash, same as VC_REDIRECT; register exactly this in Netlify
 const VC_SLUG = "dropz";                                    // https://vercel.com/integrations/dropz/new
 const VC_REDIRECT = "https://easylandx.github.io/dropz/";   // trailing slash
 const MAX_TOTAL = 40 * 1024 * 1024;
@@ -397,7 +398,7 @@ async function authNetlify() {
 }
 async function pubNetlify(canSignIn) {
   if (!ready()) return;
-  if (location.origin + location.pathname.replace(/index\.html$/, "").replace(/\/$/, "") !== NL_REDIRECT) return say("Netlify publishing only works from " + link(VC_REDIRECT), 1);
+  if ((location.origin + location.pathname.replace(/index\.html$/, "")).replace(/\/?$/, "/") !== NL_REDIRECT) return say("Netlify publishing only works from " + link(NL_REDIRECT), 1);
   if (!store("sessionStorage", "dz_ntoken")) return authNetlify();
   busy(true); say("Publishing…");
   try {
@@ -532,6 +533,20 @@ $("ghuser").value = store("localStorage", "dz_ghuser") || "";
 $("ghtoken").value = store("sessionStorage", "dz_ghtoken") || store("localStorage", "dz_ghtoken") || "";
 $("remember").checked = !!store("localStorage", "dz_remember");
 
+$("bZip").onclick = async () => {
+  if (!ready()) return;
+  if (!window.JSZip) return say("The ZIP library did not load. Check your connection and reload.", 1);
+  try {
+    const z = new JSZip(), name = slugV();
+    for (const [path, bytes] of await bundle("")) z.file(path, bytes);
+    const blob = await z.generateAsync({ type: "blob", compression: "DEFLATE", compressionOptions: { level: 6 } });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name + ".zip";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    say("Downloaded <b>" + esc(name) + ".zip</b>. Unzip it and upload the folder to any host.");
+  } catch (e) { say("Could not make the ZIP: " + esc(e.message), 1); }
+};
 $("bSurge").onclick = () => { if (!anyBusy()) pubSurge(); };
 $("bVercel").onclick = () => { if (!anyBusy()) pubVercel(true); };
 $("bNetlify").onclick = () => { if (!anyBusy()) pubNetlify(true); };

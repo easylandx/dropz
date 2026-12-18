@@ -16,16 +16,16 @@ const VERCEL_REDIRECT = "https://easylandx.github.io/dropz/"; // must match the 
 const VERCEL_PATHS = /^\/(v13\/deployments(\/dpl_\w+)?|v9\/projects\/[a-z0-9._-]+(\/domains)?)$/;
 
 const json = (body, status, cors) =>
-  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...cors } });
+  new Response(JSON.stringify(status >= 400 && body.ok === undefined ? { ok: false, ...body } : body), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...cors } });
 const basic = (u, p) => "Basic " + btoa(String.fromCharCode(...new TextEncoder().encode(u + ":" + p)));
 
 const hits = new Map();
-function tooMany(ip) {
-  const now = Date.now(), recent = (hits.get(ip) || []).filter(t => now - t < 600000);
+function tooMany(key, max = 10) { // in-memory, per isolate: a speed bump, not a hard limit
+  const now = Date.now(), recent = (hits.get(key) || []).filter(t => now - t < 600000);
   recent.push(now);
   if (hits.size > 5000) hits.clear();
-  hits.set(ip, recent);
-  return recent.length > 10;
+  hits.set(key, recent);
+  return recent.length > max;
 }
 
 /* ---------------- Surge ---------------- */
@@ -119,16 +119,20 @@ async function vercelProxy(req, url, cors) {
 
 export default {
   async fetch(req, env) {
+    const u0 = new URL(req.url);
+    if (req.method === "GET" && u0.searchParams.get("whoami") === "1") { // smoke test: curl "https://dropz.paniaguai.workers.dev/?whoami=1"
+      return json({ ok: true, name: "dropz", vercel: !!(env.VERCEL_CLIENT_ID && env.VERCEL_CLIENT_SECRET) }, 200, {});
+    }
     const origin = req.headers.get("origin") || "";
     if (!ALLOWED.includes(origin)) return json({ error: "Forbidden" }, 403, { vary: "origin" });
     const cors = { "access-control-allow-origin": origin, vary: "origin" };
     if (req.method === "OPTIONS") {
       return new Response(null, { headers: { ...cors, "access-control-allow-methods": "GET, POST", "access-control-allow-headers": "authorization, content-type", "access-control-max-age": "86400" } });
     }
-    const url = new URL(req.url), p = url.pathname;
+    const url = new URL(req.url), p = url.pathname, ip = req.headers.get("cf-connecting-ip") || "?";
     try {
       if (req.method === "POST" && (p === "/api/surge-token" || p === "/api/surge-verify")) {
-        if (tooMany(req.headers.get("cf-connecting-ip") || "?")) return json({ ok: false, error: "Too many tries. Wait 10 minutes." }, 429, cors);
+        if (tooMany(ip + p)) return json({ ok: false, error: "Too many tries. Wait 10 minutes." }, 429, cors);
         const text = await req.text();
         let body = null;
         if (text.length <= 2000) try { body = JSON.parse(text); } catch {}
@@ -136,10 +140,14 @@ export default {
         return p === "/api/surge-token" ? await surgeToken(body, cors) : await surgeVerify(body, cors);
       }
       if (req.method === "POST" && p === "/api/publish-surge") {
+        if (tooMany(ip + p, 30)) return json({ error: "Too many publishes. Wait 10 minutes." }, 429, cors);
         if (Number(req.headers.get("content-length") || 0) > MAX_BYTES + 65536) return json({ error: "The site is too large. Remove some files." }, 413, cors);
         return await publishSurge(await req.formData(), cors);
       }
-      if (req.method === "POST" && p === "/api/vercel-token") return await vercelToken(req, env, cors);
+      if (req.method === "POST" && p === "/api/vercel-token") {
+        if (tooMany(ip + p, 20)) return json({ error: "Too many tries. Wait 10 minutes." }, 429, cors);
+        return await vercelToken(req, env, cors);
+      }
       if (p === "/api/vercel-proxy") return await vercelProxy(req, url, cors);
       return json({ error: "Not found" }, 404, cors);
     } catch (e) {
