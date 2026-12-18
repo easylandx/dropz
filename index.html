@@ -158,7 +158,8 @@ footer{text-align:center;color:#665a70;font-size:.85rem;padding:0 18px 28px}
   </fieldset>
 
   <div class="card" id="pvcard"><b>Preview</b>
-    <div class="seg"><button type="button" id="dm" aria-pressed="true">Mobile</button><button type="button" id="dd" aria-pressed="false">Desktop</button></div>
+    <div class="seg"><button type="button" id="dm" aria-pressed="true">Mobile</button><button type="button" id="dd" aria-pressed="false">Desktop</button><button type="button" id="pvOpen">Open full page</button></div>
+    <p class="note" id="pvnote" style="margin:0 0 8px"></p>
     <div id="pw"><iframe id="prev" title="Preview" sandbox="allow-scripts allow-popups"></iframe></div>
   </div>
 
@@ -424,7 +425,7 @@ function renderList() {
     return li;
   }));
   $("note").textContent = own()
-    ? `Found index.html: your files will be published exactly as they are (${kb(total())}). The details below are only used for the page name.`
+    ? `Found index.html: your files will be published exactly as they are (${kb(total())}). The preview shows your site; the details are only used for the page name.`
     : (files.length ? `${files.length} file${files.length === 1 ? "" : "s"}, ${kb(total())}. Dropz builds a one-page site from them.` : "Dropz builds a one-page site from your text. Add photos or other files if you like.") + (total() > MAX_TOTAL ? " Over 40 MB: remove some files." : "");
 }
 $("list").onclick = e => {
@@ -457,9 +458,67 @@ $("dm").onclick = () => dev(true); $("dd").onclick = () => dev(false); addEventL
 function preview() {
   queueSave();
   if (!files.length && !hasContent()) return;
-  if (own()) { $("prev").srcdoc = "<p style='font:16px system-ui;padding:16px'>Your own website is published as it is. Preview it after publishing.</p>"; return; }
-  outNames(); $("prev").srcdoc = page(f => f.url, "");
+  if (own()) return ownPreview();
+  outNames(); ownKey = ""; $("pvnote").textContent = "";
+  lastHtml = page(f => f.url, ""); $("prev").srcdoc = lastHtml;
 }
+
+/* ---------- preview of a dropped site (a folder or ZIP with its own index.html) ---------- */
+let ownKey = "", ownPage = "index.html", lastHtml = "";
+const cssCache = new Map(), cssBusy = new Set();
+const dirOf = p => p.includes("/") ? p.slice(0, p.lastIndexOf("/")) : "";
+function normPath(p) { const o = []; for (const x of p.split("/")) { if (!x || x === ".") continue; if (x === "..") o.pop(); else o.push(x); } return o.join("/"); }
+function resolveLocal(ref, dir) {
+  ref = (ref || "").trim();
+  if (!ref || /^(#|[a-z][a-z0-9+.-]*:|\/\/)/i.test(ref)) return null;
+  let q = ref.split(/[?#]/)[0]; try { q = decodeURIComponent(q); } catch {}
+  q = normPath(q.startsWith("/") ? q.slice(1) : (dir ? dir + "/" : "") + q).toLowerCase();
+  return files.find(f => f.path.toLowerCase() === q) || (!/\.\w+$/.test(q) ? files.find(f => f.path.toLowerCase() === (q ? q + "/" : "") + "index.html") : null) || null;
+}
+const tailOf = ref => (ref.match(/[?#].*$/) || [""])[0];
+function localUrl(ref, dir) {
+  const f = resolveLocal(ref, dir); if (!f) return ref;
+  if (/\.html?$/i.test(f.path)) return ref; /* other pages are opened by the click handler below */
+  return (/\.css$/i.test(f.path) ? cssUrl(f) : f.url) + tailOf(ref);
+}
+function cssUrl(f) { /* a stylesheet whose own url(...) files point at their blob URLs */
+  if (cssCache.has(f.path)) return cssCache.get(f.path);
+  if (cssBusy.has(f.path)) return f.url;
+  cssBusy.add(f.path);
+  const d = dirOf(f.path), t = dec(f.bytes).replace(/url\(\s*(['"]?)([^)'"]+)\1\s*\)/gi, (m, q, v) => `url(${q}${localUrl(v, d)}${q})`);
+  cssBusy.delete(f.path);
+  const u = URL.createObjectURL(new Blob([t], { type: "text/css" })); cssCache.set(f.path, u); return u;
+}
+function rewriteHtml(html, dir) {
+  return html
+    .replace(/(\s(?:src|href|poster|data-src|data-bg)\s*=\s*)(["'])(.*?)\2/gi, (m, a, q, v) => a + q + localUrl(v, dir) + q)
+    .replace(/(\ssrcset\s*=\s*)(["'])(.*?)\2/gi, (m, a, q, v) => a + q + v.split(",").map(x => { const [u, ...r] = x.trim().split(/\s+/); return [localUrl(u, dir), ...r].join(" "); }).join(", ") + q)
+    .replace(/url\(\s*(['"]?)([^)'"]+)\1\s*\)/gi, (m, q, v) => `url(${q}${localUrl(v, dir)}${q})`);
+}
+const NAVJS = "(" + function () { /* inside the preview: clicks on links to the site's other pages ask Dropz to show that page */
+  addEventListener("click", e => {
+    const a = e.target.closest && e.target.closest("a[href]"); if (!a) return;
+    const h = a.getAttribute("href") || "";
+    if (/^(#|mailto:|tel:|javascript:|blob:|data:)/i.test(h) || /^(https?:)?\/\//i.test(h)) return;
+    if (/\.html?([?#]|$)|\/([?#]|$)|^[^.?#]*$/i.test(h)) { e.preventDefault(); parent.postMessage({ dzgo: h }, "*"); }
+  });
+} + ")()";
+function ownPreview() {
+  let f = files.find(x => x.path === ownPage) || files.find(x => x.path.toLowerCase() === "index.html");
+  ownPage = f.path;
+  const key = files.map(x => x.path + ":" + x.bytes.length).join("|") + "|" + ownPage;
+  if (key === ownKey) return; ownKey = key;
+  cssCache.forEach(u => URL.revokeObjectURL(u)); cssCache.clear();
+  lastHtml = rewriteHtml(dec(f.bytes), dirOf(f.path));
+  $("prev").srcdoc = lastHtml + `<script>${NAVJS}<\/script>`;
+  $("pvnote").textContent = ownPage.toLowerCase() === "index.html" ? "This is your own site, exactly as it will be published." : `Showing ${ownPage}. Reload the page to go back to the home page.`;
+}
+addEventListener("message", e => {
+  if (e.source !== $("prev").contentWindow || !e.data || typeof e.data.dzgo !== "string") return;
+  const f = resolveLocal(e.data.dzgo, dirOf(ownPage));
+  if (f && /\.html?$/i.test(f.path)) { ownPage = f.path; preview(); }
+});
+$("pvOpen").onclick = () => { if (!lastHtml) return; const u = URL.createObjectURL(new Blob([lastHtml], { type: "text/html" })); window.open(u, "_blank"); setTimeout(() => URL.revokeObjectURL(u), 120000); };
 
 /* ---------- building the site ---------- */
 const safeSeg = s => s.replace(/[^A-Za-z0-9._@+-]+/g, "-").replace(/^-+/, "") || "file";
