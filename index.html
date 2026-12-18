@@ -97,9 +97,18 @@ footer{text-align:center;color:#665a70;font-size:.85rem;padding:0 18px 28px}
 <h3>Netlify</h3>
 <p>One-time sign-in in your browser. Your draft comes back automatically. If a new site asks for a password, use the link after publishing to set visibility to Public.</p>
 <h3>GitHub</h3>
-<p>Create a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">fine-grained token</a> with:</p>
-<ul><li>Resource owner: your account</li><li>Repository access: All repositories (so Dropz can create the repo)</li><li><b>Administration</b>, <b>Contents</b> and <b>Pages</b>: Read and write</li></ul>
-<p>Paste it with your username in the GitHub box. The token only goes to <code>api.github.com</code>.</p>
+<ol>
+<li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">a new fine-grained token</a> (or Settings, Developer settings, Personal access tokens, Fine-grained tokens).</li>
+<li>Set a name and expiry, <b>Resource owner</b> = your account, <b>Repository access</b> = All repositories (so Dropz can create the repo), and <b>Administration</b>, <b>Contents</b> and <b>Pages</b> = Read and write.</li>
+<li>Copy the token right away, because GitHub shows it only once. Type your username and the token in <b>GitHub account</b> (tick <b>Remember on this device</b> to paste it once) and press <b>GitHub</b> again.<br><span class="chk">Check: the missing-credentials warning is gone and Dropz starts publishing.</span></li>
+</ol>
+<details><summary>Can I reuse an older token, and where is it?</summary>
+<ul>
+<li><b>Reuse:</b> yes, if it isn't expired or revoked and is allowed for the repo or organization. That means a fine-grained token with Administration, Contents and Pages on Read and write, or a classic token with the <code>repo</code> scope (if your organization allows classic tokens).</li>
+<li><b>Finding it:</b> GitHub's token pages show only the name, expiry and permissions, never the secret itself. Look where you saved it: a password manager, browser autofill, your notes, or a Git credential helper (macOS Keychain, Windows Credential Manager, <code>~/.git-credentials</code>). If you can't find it, make a new one.</li>
+<li><b>If it fails:</b> a <code>401</code> usually means an expired, revoked or mistyped token. A <code>403</code> usually means missing permissions, an unverified email, or an organization owner who still has to approve the token.</li>
+<li>The token goes straight from your browser to <code>api.github.com</code>. Revoke test tokens in GitHub afterward, and leave <b>Remember on this device</b> unticked on shared devices.</li>
+</ul></details>
 <h3>ZIP</h3>
 <p>Downloads a standalone bundle you can upload anywhere.</p>
 </div></dialog>
@@ -148,6 +157,7 @@ footer{text-align:center;color:#665a70;font-size:.85rem;padding:0 18px 28px}
       <label for="ghtoken">Fine-grained token</label><input id="ghtoken" type="password" autocomplete="off" placeholder="Administration + Contents + Pages: read and write">
       <label style="font-weight:400"><input type="checkbox" id="remember">Remember on this device</label>
       <p class="note">The token goes only to api.github.com, never to Dropz's server.</p>
+       <p class="note">Need a token? Create a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">fine-grained one</a> (All repositories; Administration, Contents, Pages: read and write). An older token works if it's still valid, but GitHub never shows it again, so check your password manager. More help: the <b>i</b> button.</p>
     </details>
     <p class="note">Vercel and Netlify ask you to sign in once, then publish to your own account.</p>
   </div>
