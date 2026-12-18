@@ -37,11 +37,43 @@ button.main{background:#6d28d9;color:#fff}button:disabled{opacity:.55;cursor:wai
 .hosts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}.hosts button{border-radius:14px}
 details{margin-top:10px}summary{cursor:pointer;font-weight:700}
 #status{margin-top:12px}#status .live{background:#e8fbe8;border-radius:12px;padding:12px;overflow-wrap:anywhere}#status .err{color:#b3261e;font-weight:600}
+header>div:first-child{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#info{flex:none;width:40px;height:40px;padding:0;border-radius:50%;background:#faff00;color:#1d1b22;border:2px solid #1d1b22;font:italic 800 1.25rem/1 Georgia,serif;display:grid;place-items:center;box-shadow:0 0 0 3px rgba(250,255,0,.45)}
+#info:focus-visible{outline:3px solid #1d1b22;outline-offset:3px}
+#help{width:min(560px,calc(100% - 24px));max-height:calc(100% - 32px);padding:0;border:0;border-radius:18px;background:#fff;color:#2b2130;overflow:auto;box-shadow:0 12px 40px rgba(29,27,34,.35)}
+#help::backdrop{background:rgba(29,27,34,.55)}
+#help .in{padding:18px 20px 22px}#help h2{margin:0 36px 8px 0;font-size:1.3rem}#help h3{margin:18px 0 4px;font-size:1rem}
+#help p,#help ol,#help ul{margin:4px 0}#help ol,#help ul{padding-left:1.2rem}#help li{margin:3px 0}
+#help .intro{background:#fffde0;border-left:5px solid #faff00;border-radius:10px;padding:10px 12px;margin-top:10px}
+#help .x{position:absolute;top:10px;right:10px;width:34px;height:34px;padding:0;border-radius:50%;font-size:1.1rem;line-height:1}
+@media(prefers-color-scheme:dark){#help{background:#211f27;color:#eeecf3}#help .intro{background:#2e2c10;color:#f6f4d0}}
 footer{text-align:center;color:#665a70;font-size:.85rem;padding:0 18px 28px}
 </style>
 </head>
 <body>
-<header><div><h1>Dropz</h1><p>Drop your files. Get a website.</p></div></header>
+<header><div><div><h1>Dropz</h1><p>Drop your files. Get a website.</p></div>
+<button type="button" id="info" aria-label="About Dropz &amp; how publishing works" aria-haspopup="dialog" aria-expanded="false" aria-controls="help">i</button></div></header>
+<dialog id="help" aria-labelledby="helpT"><div class="in">
+<button type="button" class="x" id="helpX" aria-label="Close">✕</button>
+<h2 id="helpT">How Dropz works &amp; why it's useful</h2>
+<div class="intro">
+<p><b>What it does:</b> drop text, images, PDFs, videos, audio, a ZIP or a whole folder (up to 40 MB) and Dropz turns it into a clean, responsive one-page website. It fills in the title, description, page name and accent color for you. If your folder already has an <code>index.html</code>, Dropz publishes your site as it is.</p>
+<p><b>Why it's useful:</b> no build tools, no Dropz account, no lock-in. Everything runs in your browser. Preview first, download a ready-to-host ZIP any time, or publish to your own Surge, Vercel, Netlify or GitHub account in one click.</p>
+</div>
+<h3>Surge.sh</h3>
+<ol><li>Type your email and a <b>new</b> Surge password (not your email password).</li><li>Press <b>Get free token</b>.</li><li>Click the link in Surge's verification email (check Spam) so your site stays live past 90 minutes.</li></ol>
+<h3>Vercel</h3>
+<p>One-time sign-in redirect. Your files and title are saved on your device and come back when you return. It publishes to your own account.</p>
+<h3>Netlify</h3>
+<p>One-time sign-in in your browser. Your draft comes back automatically. If a new site asks for a password, use the link after publishing to set visibility to Public.</p>
+<h3>GitHub</h3>
+<p>Create a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">fine-grained token</a> with:</p>
+<ul><li>Resource owner: your account</li><li>Repository access: All repositories (so Dropz can create the repo)</li><li><b>Administration</b>, <b>Contents</b> and <b>Pages</b>: Read and write</li></ul>
+<p>Paste it with your username in the GitHub box. The token only goes to <code>api.github.com</code>.</p>
+<h3>ZIP</h3>
+<p>Downloads a standalone bundle you can upload anywhere.</p>
+</div></dialog>
+
 <main class="wrap">
 
 <div id="drop" tabindex="0" role="button" aria-label="Drop files here or press Enter to choose files">
@@ -533,6 +565,14 @@ $("ghuser").value = store("localStorage", "dz_ghuser") || "";
 $("ghtoken").value = store("sessionStorage", "dz_ghtoken") || store("localStorage", "dz_ghtoken") || "";
 $("remember").checked = !!store("localStorage", "dz_remember");
 
+(() => {
+  const d = $("help"), b = $("info");
+  const close = () => { if (d.open) d.close(); };
+  b.onclick = () => { if (typeof d.showModal === "function") d.showModal(); else d.setAttribute("open", ""); b.setAttribute("aria-expanded", "true"); };
+  d.addEventListener("close", () => b.setAttribute("aria-expanded", "false"));
+  $("helpX").onclick = close;
+  d.addEventListener("click", e => { if (e.target === d) close(); }); /* backdrop click; Escape is built in */
+})();
 $("bZip").onclick = async () => {
   if (!ready()) return;
   if (!window.JSZip) return say("The ZIP library did not load. Check your connection and reload.", 1);

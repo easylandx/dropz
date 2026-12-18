@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dropz: drop files, get a website</title>
+<meta name="description" content="Drop texts, images, PDFs, videos or a ZIP. Dropz fills in the page for you and publishes it to Surge, Vercel, Netlify or GitHub in one click.">
+<link rel="canonical" href="https://easylandx.github.io/dropz/">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f1ff;color:#2b2130;font:16px/1.5 system-ui,sans-serif}
+header{padding:18px max(18px,env(safe-area-inset-right)) 18px max(18px,env(safe-area-inset-left));background:linear-gradient(110deg,#fff07a,#8ee8e0 55%,#d9b8ff)}
+header>div,.wrap{max-width:680px;margin:0 auto}
+header h1{margin:0;font-size:1.6rem}header p{margin:2px 0 0;font-weight:600}
+.wrap{padding:16px max(18px,env(safe-area-inset-right)) 48px max(18px,env(safe-area-inset-left))}
+fieldset,.card{border:0;border-radius:16px;background:#fff;margin:14px 0 0;padding:14px;min-width:0}
+legend{float:left;width:100%;font-weight:800;padding:0;margin-bottom:4px}legend+*{clear:both}
+label{display:block;font-weight:600;margin:10px 0 3px}
+input,textarea{width:100%;font:inherit;padding:10px;border:1px solid #cbbfd4;border-radius:10px;background:#fff;color:inherit}
+input[type=color]{width:54px;height:38px;padding:3px}input[type=checkbox]{width:auto;margin-right:6px}
+button{font:inherit;font-weight:700;border:2px solid #6d28d9;border-radius:99px;padding:9px 16px;background:#fff;color:#6d28d9;cursor:pointer}
+button.main{background:#6d28d9;color:#fff}button:disabled{opacity:.55;cursor:wait}
+:focus-visible{outline:3px solid #2457d6;outline-offset:2px}
+#drop{border:2.5px dashed #6d28d9;border-radius:16px;padding:28px 16px;text-align:center;background:#fff;cursor:pointer}
+#drop.over{background:#ffe9b8}#drop b{font-size:1.2rem;display:block}#drop small{display:block;color:#665a70;margin:4px 0 12px}
+#drop button{margin:3px}
+#list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+#list li{display:flex;align-items:center;gap:8px;background:#fff;border-radius:12px;padding:6px 10px}
+#list .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#list small{color:#665a70}
+#list button{padding:3px 10px;font-size:.85rem}#list img{width:38px;height:38px;object-fit:cover;border-radius:8px}
+.ico{width:38px;text-align:center;font-size:1.5rem}
+.note{font-size:.9rem;color:#665a70;margin:6px 0 0}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#prev{width:100%;height:420px;border:1px solid #cbbfd4;border-radius:12px;background:#fff}
+.hosts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}.hosts button{border-radius:14px}
+details{margin-top:10px}summary{cursor:pointer;font-weight:700}
+#status{margin-top:12px}#status .live{background:#e8fbe8;border-radius:12px;padding:12px;overflow-wrap:anywhere}#status .err{color:#b3261e;font-weight:600}
+footer{text-align:center;color:#665a70;font-size:.85rem;padding:0 18px 28px}
+</style>
+</head>
+<body>
+<header><div><h1>Dropz</h1><p>Drop your files. Get a website.</p></div></header>
+<main class="wrap">
+
+<div id="drop" tabindex="0" role="button" aria-label="Drop files here or press Enter to choose files">
+  <b>Drop files here</b>
+  <small>Text, images, PDF, video, audio, a ZIP or a whole folder</small>
+  <button type="button" id="pickFiles">Choose files</button><button type="button" id="pickDir">Choose folder</button>
+</div>
+<input type="file" id="fin" multiple hidden><input type="file" id="din" webkitdirectory hidden>
+<ul id="list"></ul>
+
+<div id="after" hidden>
+  <p class="note" id="note"></p>
+  <fieldset>
+    <legend>Page details <small class="note">filled in for you, change anything</small></legend>
+    <label for="title">Title</label><input id="title" maxlength="120">
+    <label for="desc">Description</label><textarea id="desc" rows="3" maxlength="300"></textarea>
+    <label for="slug">Page name</label><input id="slug" maxlength="38" autocapitalize="none" placeholder="my-page">
+    <small class="note" id="suffix"></small>
+    <label for="color">Accent color</label><input id="color" type="color" value="#6d28d9">
+  </fieldset>
+
+  <div class="card"><b>Preview</b><iframe id="prev" title="Preview"></iframe></div>
+
+  <div class="card">
+    <b>Publish with one click</b>
+    <div class="hosts">
+      <button class="main" id="bSurge">Surge.sh</button><button class="main" id="bVercel">Vercel</button>
+      <button class="main" id="bNetlify">Netlify</button><button class="main" id="bGithub">GitHub</button>
+      <button type="button" id="bZip" style="grid-column:1/-1">Download ZIP</button>
+    </div>
+    <div id="status" role="status"></div>
+    <details id="surgeBox"><summary>Surge account</summary>
+      <label for="stoken">Surge token</label><input id="stoken" autocomplete="off" placeholder="Paste a token, or get one below">
+      <label for="semail">Email</label><input id="semail" type="email" autocomplete="email" placeholder="you@gmail.com">
+      <label for="spass">New Surge password (not your email password)</label><input id="spass" type="password" autocomplete="new-password">
+      <div class="row" style="margin-top:10px"><button type="button" id="getToken">Get free token</button><button type="button" id="forget">Forget token</button></div>
+      <p class="note">Check your inbox (and Spam) for Surge's verification link, or new sites stop working after 90 minutes.</p>
+    </details>
+    <details id="ghBox"><summary>GitHub account</summary>
+      <label for="ghuser">Username</label><input id="ghuser" autocapitalize="none" autocomplete="username">
+      <label for="ghtoken">Fine-grained token</label><input id="ghtoken" type="password" autocomplete="off" placeholder="Administration + Contents + Pages: read and write">
+      <label style="font-weight:400"><input type="checkbox" id="remember">Remember on this device</label>
+      <p class="note">The token goes only to api.github.com, never to Dropz's server.</p>
+    </details>
+    <p class="note">Vercel and Netlify ask you to sign in once, then publish to your own account.</p>
+  </div>
+</div>
+</main>
+<footer>© <a href="https://easylandx.github.io/" target="_blank" rel="noopener">EasyLandX</a> · Dropz</footer>
+
+<script>
+const WORKER = "https://dropz.paniaguai.workers.dev";
+const NL_CLIENT_ID = "jeu0VdfJF_kETFUvZCAN-WPwq3gJMvNmMfqSIzcWiFM"; // Netlify OAuth app (public id), redirect URI = NL_REDIRECT
+const NL_REDIRECT = "https://easylandx.github.io/dropz/";   // trailing slash, same as VC_REDIRECT; register exactly this in Netlify
+const VC_SLUG = "dropz";                                    // https://vercel.com/integrations/dropz/new
+const VC_REDIRECT = "https://easylandx.github.io/dropz/";   // trailing slash
+const MAX_TOTAL = 40 * 1024 * 1024;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const store = (area, k, v) => { try { const s = window[area]; if (v === undefined) return s.getItem(k); v === null ? s.removeItem(k) : s.setItem(k, v); return true; } catch { return null; } };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const slugify = v => String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 38).replace(/-+$/, "");
+const dec = b => new TextDecoder().decode(b);
+const b64 = bytes => { let s = ""; for (let i = 0; i < bytes.length; i += 32768) s += String.fromCharCode(...bytes.subarray(i, i + 32768)); return btoa(s); };
+const kb = n => n > 1e6 ? (n / 1e6).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1e3)) + " KB";
+const kindOf = (n, m) =>
+  /^image\//.test(m) || /\.(jpe?g|png|gif|webp|avif|svg)$/i.test(n) ? "image" :
+  /^video\//.test(m) || /\.(mp4|webm|mov|m4v|ogv)$/i.test(n) ? "video" :
+  /^audio\//.test(m) || /\.(mp3|wav|ogg|m4a|flac)$/i.test(n) ? "audio" :
+  /\.pdf$/i.test(n) ? "pdf" : /\.(txt|md|markdown)$/i.test(n) ? "text" : "other";
+const ICON = { image: "🖼️", video: "🎬", audio: "🎵", pdf: "📄", text: "📝", other: "📎" };
+
+let files = [], coverIdx = -1, touched = {}, timer;
+
+/* ---------- adding files (files, folders, ZIPs) ---------- */
+async function walk(entry, out, pre = "") {
+  if (entry.isFile) await new Promise(r => entry.file(f => { out.push([pre + f.name, f]); r(); }, r));
+  else if (entry.isDirectory) {
+    const rd = entry.createReader(), all = [];
+    for (;;) { const b = await new Promise(r => rd.readEntries(r, () => r([]))); if (!b.length) break; all.push(...b); }
+    for (const e of all) await walk(e, out, pre + entry.name + "/");
+  }
+}
+const skip = p => /(^|\/)(__MACOSX|\.DS_Store|Thumbs\.db|\.git)(\/|$)/.test(p);
+function stripRoot(list) { /* one wrapping folder: drop it so index.html sits at the top */
+  if (list.length > 1 && list.every(([p]) => p.includes("/") && p.split("/")[0] === list[0][0].split("/")[0])) list.forEach(x => x[0] = x[0].slice(x[0].indexOf("/") + 1));
+  return list;
+}
+async function addFiles(pairs) {
+  const items = [];
+  for (const [path, f] of pairs) {
+    if (skip(path)) continue;
+    if (/\.zip$/i.test(path) && window.JSZip) {
+      try {
+        const z = await JSZip.loadAsync(f), inner = [];
+        for (const e of Object.values(z.files)) if (!e.dir && !skip(e.name)) inner.push([e.name, e]);
+        for (const [n, e] of stripRoot(inner)) items.push({ path: n, mime: "", bytes: await e.async("uint8array") });
+        continue;
+      } catch {}
+    }
+    items.push({ path, mime: f.type || "", bytes: new Uint8Array(await f.arrayBuffer()) });
+  }
+  items.forEach(add);
+  await afterChange(true);
+}
+function add(it) {
+  it.kind = kindOf(it.path, it.mime);
+  it.url = URL.createObjectURL(new Blob([it.bytes], { type: it.mime || "application/octet-stream" }));
+  files.push(it);
+}
+/* the whole page is a drop target (a drop outside the box would make the browser open the file instead) */
+const hasFiles = e => [...(e.dataTransfer?.types || [])].includes("Files");
+let dragDepth = 0;
+addEventListener("dragenter", e => { if (!hasFiles(e)) return; e.preventDefault(); dragDepth++; $("drop").classList.add("over"); });
+addEventListener("dragover", e => { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = "copy"; });
+addEventListener("dragleave", e => { if (!hasFiles(e)) return; if (--dragDepth <= 0) { dragDepth = 0; $("drop").classList.remove("over"); } });
+addEventListener("drop", async e => { /* webkitGetAsEntry only works while the drop event runs */
+  if (!hasFiles(e)) return;
+  e.preventDefault(); dragDepth = 0; $("drop").classList.remove("over");
+  const entries = [...(e.dataTransfer.items || [])].map(i => i.kind === "file" && i.webkitGetAsEntry ? i.webkitGetAsEntry() : null).filter(Boolean);
+  const plain = [...(e.dataTransfer.files || [])], pairs = [];
+  try {
+    if (entries.length) { for (const en of entries) await walk(en, pairs); stripRoot(pairs); }
+    if (!pairs.length) plain.forEach(f => pairs.push([f.name, f]));
+    await addFiles(pairs);
+  } catch (err) { console.error(err); say("Could not read those files. Try Choose files instead.", 1); }
+});
+$("drop").onclick = e => { if (e.target.tagName !== "BUTTON") $("fin").click(); };
+$("drop").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("fin").click(); } };
+$("pickFiles").onclick = () => $("fin").click();
+$("pickDir").onclick = () => $("din").click();
+$("fin").onchange = e => { addFiles([...e.target.files].map(f => [f.name, f])); e.target.value = ""; };
+$("din").onchange = e => { addFiles(stripRoot([...e.target.files].map(f => [f.webkitRelativePath || f.name, f]))); e.target.value = ""; };
+
+/* ---------- auto fill (only fields the person has not edited) ---------- */
+const own = () => files.some(f => f.path.toLowerCase() === "index.html");
+const setF = (id, v) => { if (!touched[id]) $(id).value = v; };
+const clean = n => n.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").trim();
+async function avgColor(f) {
+  try {
+    const bm = await createImageBitmap(new Blob([f.bytes], { type: f.mime || "image/jpeg" })), c = document.createElement("canvas");
+    c.width = c.height = 1; const x = c.getContext("2d"); x.drawImage(bm, 0, 0, 1, 1);
+    let [r, g, b] = x.getImageData(0, 0, 1, 1).data;
+    if ((.299 * r + .587 * g + .114 * b) / 255 > .6) { r *= .6; g *= .6; b *= .6; }
+    return "#" + [r, g, b].map(v => Math.round(v).toString(16).padStart(2, "0")).join("");
+  } catch { return ""; }
+}
+async function autofill() {
+  let title = "", desc = "";
+  const idx = files.find(f => f.path.toLowerCase() === "index.html"), txt = files.find(f => f.kind === "text");
+  if (idx) {
+    const d = new DOMParser().parseFromString(dec(idx.bytes), "text/html"), m = n => d.querySelector(`meta[name="${n}"],meta[property="${n}"]`)?.content || "";
+    title = m("og:title") || d.title || d.querySelector("h1")?.textContent || "";
+    desc = m("description") || m("og:description") || d.querySelector("p")?.textContent || "";
+  } else if (txt) {
+    const paras = dec(txt.bytes).split(/\n\s*\n/).map(s => s.trim()).filter(Boolean);
+    const h = paras.find(p => /^#{1,3}\s/.test(p)), first = paras[0] || "";
+    title = h ? h.replace(/^#+\s*/, "").split("\n")[0] : first.split("\n")[0].length <= 80 ? first.split("\n")[0] : "";
+    desc = (paras.find(p => !/^#{1,3}\s/.test(p) && p !== first) || (!h && first.length > 80 ? first : "") || "").replace(/\s+/g, " ");
+  }
+  if (!title && files.length) title = clean(files[0].path.split("/").pop());
+  title = title.replace(/\s+/g, " ").trim().slice(0, 120);
+  desc = desc.replace(/\s+/g, " ").trim(); if (desc.length > 160) desc = desc.slice(0, 157).replace(/\s+\S*$/, "") + "…";
+  setF("title", title || "My page"); setF("desc", desc);
+  if (!touched.slug) $("slug").value = slugify($("title").value) || "my-page";
+  if (coverIdx < 0 || !files[coverIdx]) {
+    const imgs = files.map((f, i) => [f, i]).filter(([f]) => f.kind === "image");
+    coverIdx = (imgs.find(([f]) => /cover|hero|banner|logo/i.test(f.path)) || imgs[0] || [0, -1])[1];
+  }
+  if (!touched.color && files[coverIdx]) { const c = await avgColor(files[coverIdx]); if (c) $("color").value = c; }
+}
+
+/* ---------- list, note, preview ---------- */
+function total() { return files.reduce((n, f) => n + f.bytes.length, 0); }
+function renderList() {
+  $("list").replaceChildren(...files.map((f, i) => {
+    const li = document.createElement("li");
+    li.innerHTML = (f.kind === "image" ? `<img src="${f.url}" alt="">` : `<span class="ico">${ICON[f.kind]}</span>`) +
+      `<span class="n">${esc(f.path)}<br><small>${kb(f.bytes.length)}${i === coverIdx ? " · cover" : ""}</small></span>` +
+      (f.kind === "image" && i !== coverIdx ? `<button type="button" data-c="${i}">Cover</button>` : "") + `<button type="button" data-x="${i}" aria-label="Remove ${esc(f.path)}">✕</button>`;
+    return li;
+  }));
+  $("note").textContent = own()
+    ? `Found index.html: your files will be published exactly as they are (${kb(total())}). The details below are only used for the page name.`
+    : `${files.length} file${files.length === 1 ? "" : "s"}, ${kb(total())}. Dropz builds a one-page site from them.` + (total() > MAX_TOTAL ? " Over 40 MB: remove some files." : "");
+}
+$("list").onclick = e => {
+  const c = e.target.dataset.c, x = e.target.dataset.x;
+  if (c !== undefined) { coverIdx = +c; afterChange(false); }
+  if (x !== undefined) { URL.revokeObjectURL(files[+x].url); files.splice(+x, 1); if (coverIdx === +x) coverIdx = -1; else if (coverIdx > +x) coverIdx--; afterChange(true); }
+};
+async function afterChange(fill) {
+  $("after").hidden = !files.length;
+  if (fill && files.length) await autofill();
+  renderList(); updSuffix(); preview();
+}
+function updSuffix() { const s = slugV(); $("suffix").textContent = `${s}.surge.sh · ${s}.vercel.app · ${s}.netlify.app · <you>.github.io/${s}`; }
+const slugV = () => slugify($("slug").value) || slugify($("title").value) || "my-page";
+["title", "desc", "slug", "color"].forEach(id => $(id).addEventListener("input", () => {
+  touched[id] = !!$(id).value; if (id === "title" && !touched.slug) $("slug").value = slugify($("title").value);
+  updSuffix(); clearTimeout(timer); timer = setTimeout(preview, 300);
+}));
+function preview() {
+  if (!files.length) return;
+  if (own()) { $("prev").srcdoc = "<p style='font:16px system-ui;padding:16px'>Your own website is published as it is. Preview it after publishing.</p>"; return; }
+  outNames(); $("prev").srcdoc = page(f => f.url, "");
+}
+
+/* ---------- building the site ---------- */
+const safeSeg = s => s.replace(/[^A-Za-z0-9._@+-]+/g, "-").replace(/^-+/, "") || "file";
+function outNames() {
+  const used = new Set(), o = own();
+  files.forEach(f => {
+    const p = o ? f.path.split("/").map(safeSeg).join("/") : "files/" + safeSeg(f.path.split("/").pop());
+    let q = p, i = 1; while (used.has(q.toLowerCase())) q = p.replace(/(\.[^./]*)?$/, "-" + (++i) + "$1");
+    used.add(q.toLowerCase()); f.out = q;
+  });
+}
+const md = t => esc(t.slice(0, 30000)).split(/\n{2,}/).map(p => {
+  p = p.trim(); if (!p) return "";
+  const h = p.match(/^(#{1,3})\s+([\s\S]*)$/); if (h) return `<h${h[1].length + 1}>${h[2]}</h${h[1].length + 1}>`;
+  return `<p>${p.replace(/\n/g, "<br>")}</p>`;
+}).join("");
+function page(u, base) {
+  const rawTitle = $("title").value.trim() || "My page", title = esc(rawTitle), rawDesc = $("desc").value.trim(), desc = esc(rawDesc), c = $("color").value;
+  const by = k => files.filter(f => f.kind === k), cover = files[coverIdx], s = f => esc(u(f));
+  const body = [
+    ...by("text").map(f => `<section>${md(dec(f.bytes))}</section>`),
+    by("image").length ? `<div class="g">${by("image").map(f => `<a href="${s(f)}"><img loading="lazy" src="${s(f)}" alt="${esc(clean(f.path.split("/").pop()))}"></a>`).join("")}</div>` : "",
+    ...by("video").map(f => `<video controls preload="metadata" playsinline src="${s(f)}"></video>`),
+    ...by("audio").map(f => `<audio controls preload="metadata" src="${s(f)}"></audio>`),
+    ...by("pdf").map(f => `<iframe title="${esc(f.path)}" src="${s(f)}"></iframe><a class="dl" href="${s(f)}">Open ${esc(f.path.split("/").pop())}</a>`),
+    ...by("other").map(f => `<a class="dl" href="${s(f)}" download>${esc(f.path.split("/").pop())}</a>`)
+  ].join("\n");
+  const og = base ? `<meta property="og:title" content="${title}"><meta property="og:description" content="${desc}">` +
+    (cover && cover.kind === "image" ? `<meta property="og:image" content="${esc(base + "/" + cover.out)}"><meta name="twitter:card" content="summary_large_image">` : "") : "";
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${title}</title><meta name="description" content="${desc}">${og}
+<style>:root{--c:${c};--bg:#fff;--fg:#1d1b22;--card:#f4f2f8}@media(prefers-color-scheme:dark){:root{--bg:#141318;--fg:#eeecf3;--card:#211f27}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:28px max(18px,env(safe-area-inset-right)) 56px max(18px,env(safe-area-inset-left))}
+h1{font-size:clamp(1.9rem,6vw,2.8rem);line-height:1.1;margin:0 0 8px;border-left:6px solid var(--c);padding-left:12px}
+.lead{font-size:1.15rem;opacity:.8;margin:0 0 28px}.hero{margin:0 0 22px;max-height:420px;object-fit:cover}
+img,video,iframe{width:100%;border-radius:12px;display:block}audio{width:100%;margin:16px 0}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin:24px 0}.g img{aspect-ratio:1;object-fit:cover}
+video,iframe{margin:16px 0}iframe{height:70vh;border:0;background:var(--card)}
+a{color:inherit}.dl{display:block;padding:12px 14px;margin:8px 0;background:var(--card);border-left:4px solid var(--c);border-radius:10px;text-decoration:none;font-weight:600;overflow-wrap:anywhere}
+section{overflow-wrap:anywhere}</style></head><body><main>
+${cover && cover.kind === "image" ? `<img class="hero" src="${s(cover)}" alt="">` : ""}<h1>${title}</h1>${desc ? `<p class="lead">${desc}</p>` : ""}
+${body}</main></body></html>`;
+}
+async function bundle(base) { /* [[path, bytes], ...] ready to upload */
+  outNames();
+  const out = files.map(f => [f.out, f.bytes]);
+  if (!own()) out.unshift(["index.html", new TextEncoder().encode(page(f => f.out, base))]);
+  return out;
+}
+
+/* ---------- publish helpers ---------- */
+const say = (html, isErr) => { $("status").innerHTML = html ? `<p class="${isErr ? "err" : ""}" style="margin:0">${html}</p>` : ""; };
+const link = (h, t) => `<a href="${esc(h)}" target="_blank" rel="noopener">${esc(t || h)}</a>`;
+function live(url, extra = "") {
+  $("status").innerHTML = `<div class="live"><strong>Live!</strong><br>${link(url)}${extra ? "<br>" + extra : ""}<br><button type="button" id="copy" style="margin-top:8px">Copy link</button></div>`;
+  $("copy").onclick = e => navigator.clipboard.writeText(url).then(() => e.target.textContent = "Copied").catch(() => {});
+}
+const busy = b => ["bSurge", "bVercel", "bNetlify", "bGithub"].forEach(id => $(id).disabled = b);
+const anyBusy = () => $("bSurge").disabled;
+function ready() {
+  if (!files.length) { say("Drop some files first.", 1); return false; }
+  if (!$("title").value.trim()) { say("Add a title first.", 1); $("title").focus(); return false; }
+  if (total() > MAX_TOTAL) { say("The files add up to over 40 MB. Remove some.", 1); return false; }
+  $("slug").value = slugV(); updSuffix(); return true;
+}
+
+/* ---------- Surge (through the Worker) ---------- */
+function tarOf(list) { /* minimal USTAR; Surge strips the first path segment, hence "project/" */
+  const enc = new TextEncoder(), parts = [];
+  for (const [name, data] of list) {
+    const h = new Uint8Array(512), put = (o, s) => h.set(enc.encode(s), o), oct = (o, n, l) => put(o, n.toString(8).padStart(l - 1, "0") + "\0");
+    put(0, "project/" + name); oct(100, 0o644, 8); oct(108, 0, 8); oct(116, 0, 8); oct(124, data.length, 12); oct(136, Math.floor(Date.now() / 1000), 12);
+    put(148, "        "); h[156] = 48; put(257, "ustar\0" + "00");
+    put(148, h.reduce((s, b) => s + b, 0).toString(8).padStart(6, "0") + "\0 ");
+    parts.push(h, data, new Uint8Array((512 - data.length % 512) % 512));
+  }
+  parts.push(new Uint8Array(1024));
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let at = 0;
+  for (const p of parts) { out.set(p, at); at += p.length; }
+  return out;
+}
+const wcall = async (path, opt) => { try { return await fetch(WORKER + path, opt); } catch { throw new Error("No connection to the Dropz server."); } };
+const postJson = (path, body) => wcall(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+async function reply(r) { const d = await r.json().catch(() => ({})); if (!r.ok || !d.ok) throw new Error(d.error || "HTTP " + r.status); return d; }
+
+async function pubSurge() {
+  if (!ready()) return;
+  const token = $("stoken").value.trim();
+  if (!token) { $("surgeBox").open = true; return say("Get a free Surge token first (one tap below), then press Surge.sh again.", 1); }
+  store("localStorage", "dz_surge", token);
+  if (slugV().length < 3) return say("Surge needs a page name of at least 3 characters.", 1);
+  busy(true); say("Publishing…");
+  try {
+    const slug = slugV(), url = `https://${slug}.surge.sh`, list = await bundle(url);
+    const fd = new FormData();
+    fd.set("slug", slug); fd.set("token", token); fd.set("fileCount", list.length); fd.set("projectSize", list.reduce((n, f) => n + f[1].length, 0));
+    fd.set("archive", new Blob([pako.gzip(tarOf(list))], { type: "application/gzip" }), "site.tar.gz");
+    const r = await wcall("/api/publish-surge", { method: "POST", body: fd });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "HTTP " + r.status);
+    const ev = (await r.text()).split("\n").flatMap(l => { try { return [JSON.parse(l)]; } catch { return []; } });
+    const err = ev.find(e => e.type === "error");
+    if (err || !ev.some(e => e.type === "info")) throw new Error(err?.error?.message || err?.message || "Surge did not confirm the publish");
+    live(url);
+  } catch (e) { say("Could not publish: " + esc(e.message), 1); }
+  busy(false);
+}
+$("getToken").onclick = async () => {
+  const email = $("semail").value.trim(), password = $("spass").value;
+  if (!email || !password || !$("semail").checkValidity()) return say("Type your email and a Surge password first.", 1);
+  say("Getting your token…");
+  try {
+    const d = await reply(await postJson("/api/surge-token", { email, password }));
+    $("stoken").value = d.token; store("localStorage", "dz_surge", d.token); $("spass").value = "";
+    say(d.verified ? "Token saved. Your email is verified." : "Token saved. Click the verification link Surge emailed you (check Spam), or sites expire after 90 minutes.");
+  } catch (e) { say(esc(e.message), 1); }
+};
+$("forget").onclick = () => { store("localStorage", "dz_surge", null); $("stoken").value = ""; say("Token forgotten."); };
+$("stoken").value = store("localStorage", "dz_surge") || "";
+
+/* ---------- draft kept in IndexedDB so files survive the Vercel / Netlify sign-in redirect ---------- */
+const idb = () => new Promise((ok, no) => { const r = indexedDB.open("dropz", 1); r.onupgradeneeded = () => r.result.createObjectStore("d"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+const idbPut = async v => { const db = await idb(); return new Promise((ok, no) => { const t = db.transaction("d", "readwrite"); t.objectStore("d").put(v, "draft"); t.oncomplete = ok; t.onerror = () => no(t.error); }); };
+const idbGet = async () => { const db = await idb(); return new Promise(ok => { const q = db.transaction("d").objectStore("d").get("draft"); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); }); };
+const idbDel = async () => { const db = await idb(); db.transaction("d", "readwrite").objectStore("d").delete("draft"); };
+const saveDraft = () => idbPut({ f: { title: $("title").value, desc: $("desc").value, slug: $("slug").value, color: $("color").value }, touched, coverIdx, files: files.map(({ path, mime, bytes }) => ({ path, mime, bytes })) });
+async function restoreDraft() {
+  try {
+    const d = await idbGet(); if (!d) return; await idbDel();
+    files = []; d.files.forEach(add); touched = d.touched || {}; coverIdx = d.coverIdx;
+    Object.entries(d.f).forEach(([k, v]) => $(k).value = v);
+    await afterChange(false);
+  } catch {}
+}
+
+/* ---------- Netlify (browser OAuth, no secret) ---------- */
+async function nl(path, method = "GET", body, type = "application/json") {
+  const r = await fetch("https://api.netlify.com/api/v1" + path, { method, body, headers: { Authorization: "Bearer " + store("sessionStorage", "dz_ntoken"), ...(body ? { "Content-Type": type } : {}) } });
+  if (!r.ok) throw Object.assign(new Error("Netlify " + r.status), { status: r.status });
+  return r.json();
+}
+async function authNetlify() {
+  if (/^PASTE_/.test(NL_CLIENT_ID)) return say("Netlify is not set up yet: add its OAuth Client ID in index.html.", 1);
+  try { await saveDraft(); } catch { return say("Could not keep your files during sign-in. Try fewer or smaller files.", 1); }
+  const state = "nl." + crypto.randomUUID(); store("sessionStorage", "dz_nstate", state);
+  location.assign("https://app.netlify.com/authorize?" + new URLSearchParams({ client_id: NL_CLIENT_ID, response_type: "token", redirect_uri: NL_REDIRECT, state }));
+}
+async function pubNetlify(canSignIn) {
+  if (!ready()) return;
+  if ((location.origin + location.pathname.replace(/index\.html$/, "")).replace(/\/?$/, "/") !== NL_REDIRECT) return say("Netlify publishing only works from " + link(NL_REDIRECT), 1);
+  if (!store("sessionStorage", "dz_ntoken")) return authNetlify();
+  busy(true); say("Publishing…");
+  try {
+    const name = slugV(); let saved = {}; try { saved = JSON.parse(store("localStorage", "dz_nsites") || "{}"); } catch {}
+    let site; if (saved[name]) { try { site = await nl("/sites/" + saved[name]); } catch (e) { if (e.status !== 404) throw e; } }
+    if (!site) {
+      site = await nl("/sites", "POST", JSON.stringify({ name })).catch(e => { throw e.status === 422 ? Object.assign(e, { taken: 1 }) : e; });
+      saved[name] = site.id; store("localStorage", "dz_nsites", JSON.stringify(saved));
+    }
+    const url = (site.ssl_url || site.url || `https://${site.name}.netlify.app`).replace(/\/+$/, "");
+    const sha1 = async b => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-1", b)), n => n.toString(16).padStart(2, "0")).join("");
+    const map = {}, up = [];
+    for (const [f, bytes] of await bundle(url)) { const s = await sha1(bytes); map["/" + f] = s; up.push([f, s, bytes]); }
+    let dep = await nl(`/sites/${site.id}/deploys`, "POST", JSON.stringify({ files: map }));
+    for (const [f, s, bytes] of up) if ((dep.required || []).includes(s)) await nl(`/deploys/${dep.id}/files/${f.split("/").map(encodeURIComponent).join("/")}`, "PUT", bytes, "application/octet-stream");
+    for (let i = 0; i < 40 && dep.state !== "ready"; i++) { await wait(1000); dep = await nl("/deploys/" + dep.id); if (dep.state === "error") throw new Error("deploy error"); }
+    if (dep.state !== "ready") throw new Error("timeout");
+    live(url, link("https://app.netlify.com/projects/" + site.name + "/configuration/general/#project-visibility", "If it asks for a password, make the site public"));
+  } catch (e) {
+    console.error(e);
+    if (e.status === 401) { store("sessionStorage", "dz_ntoken", null); if (canSignIn) { busy(false); return authNetlify(); } }
+    say(e.taken ? "That page name is taken on Netlify. Try another." : "Could not publish to Netlify.", 1);
+  }
+  busy(false);
+}
+
+/* ---------- Vercel (OAuth code exchanged by the Worker) ---------- */
+let viaProxy = false;
+async function vc(path, body) {
+  const team = store("sessionStorage", "dz_vteam"); if (team) path += (path.includes("?") ? "&" : "?") + "teamId=" + encodeURIComponent(team);
+  const opt = { method: body ? "POST" : "GET", body, headers: { Authorization: "Bearer " + store("sessionStorage", "dz_vtoken"), ...(body ? { "Content-Type": "application/json" } : {}) } };
+  const relay = () => fetch(WORKER + "/api/vercel-proxy?path=" + encodeURIComponent(path), opt);
+  let r; if (viaProxy) r = await relay(); else try { r = await fetch("https://api.vercel.com" + path, opt); } catch { viaProxy = true; r = await relay(); }
+  if (!r.ok) {
+    let detail = ""; try { const j = await r.clone().json(); detail = ((j.error && (j.error.code || "") + " " + (j.error.message || "")) || j.message || "").trim(); } catch {}
+    throw Object.assign(new Error("Vercel " + r.status), { status: r.status, detail });
+  }
+  return r.json();
+}
+async function authVercel() {
+  try { await saveDraft(); } catch { return say("Could not keep your files during sign-in. Try fewer or smaller files.", 1); }
+  const state = "vc." + crypto.randomUUID(); store("sessionStorage", "dz_vstate", state);
+  location.assign(`https://vercel.com/integrations/${VC_SLUG}/new?` + new URLSearchParams({ state }));
+}
+async function vcDeploy(name, base) {
+  const list = (await bundle(base)).map(([file, bytes]) => ({ file, data: b64(bytes), encoding: "base64" }));
+  let d = await vc("/v13/deployments?skipAutoDetectionConfirmation=1", JSON.stringify({ name, files: list, target: "production", projectSettings: { framework: null } }));
+  for (let i = 0; i < 60 && d.readyState !== "READY"; i++) {
+    if (d.readyState === "ERROR" || d.readyState === "CANCELED") throw new Error("deploy error");
+    await wait(1000); d = await vc("/v13/deployments/" + d.id);
+  }
+  if (d.readyState !== "READY") throw new Error("timeout");
+}
+async function vcHost(name) { /* Vercel adds a suffix when <name>.vercel.app belongs to someone else */
+  try { const l = (await vc(`/v9/projects/${name}/domains`)).domains || []; const own = l.find(x => x.name.endsWith(".vercel.app") && !x.redirect); return own ? own.name : name + ".vercel.app"; }
+  catch { return name + ".vercel.app"; }
+}
+async function pubVercel(canSignIn) {
+  if (!ready()) return;
+  if ((location.origin + location.pathname.replace(/index\.html$/, "")).replace(/\/?$/, "/") !== VC_REDIRECT) return say("Vercel publishing only works from " + link(VC_REDIRECT), 1);
+  if (!store("sessionStorage", "dz_vtoken")) return authVercel();
+  busy(true); say("Publishing…");
+  try {
+    const name = slugV();
+    await vcDeploy(name, "https://" + name + ".vercel.app");
+    const host = await vcHost(name);
+    if (host !== name + ".vercel.app") await vcDeploy(name, "https://" + host); /* fix absolute links in the share tags */
+    live("https://" + host, link("https://vercel.com/dashboard", "Manage on Vercel"));
+  } catch (e) {
+    console.error(e);
+    if (e.status === 401 || e.status === 403) { store("sessionStorage", "dz_vtoken", null); store("sessionStorage", "dz_vteam", null); if (canSignIn) { busy(false); return authVercel(); } }
+    say(e.status === 409 ? "That page name is taken on Vercel. Try another." : "Could not publish to Vercel." + (e.detail ? " (" + esc(e.detail) + ")" : ""), 1);
+  }
+  busy(false);
+}
+
+/* ---------- GitHub (browser to api.github.com with the person's own token) ---------- */
+const gitSha = async bytes => {
+  try {
+    const head = new TextEncoder().encode("blob " + bytes.length + "\0"), all = new Uint8Array(head.length + bytes.length); all.set(head); all.set(bytes, head.length);
+    return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-1", all)), n => n.toString(16).padStart(2, "0")).join("");
+  } catch { return ""; }
+};
+async function pubGithub() {
+  if (!ready()) return;
+  const user = $("ghuser").value.trim(), tok = $("ghtoken").value.trim();
+  if (!user || !tok) { $("ghBox").open = true; return say("Add your GitHub username and token first, then press GitHub again.", 1); }
+  store("localStorage", "dz_ghuser", user); store("sessionStorage", "dz_ghtoken", tok);
+  store("localStorage", "dz_ghtoken", $("remember").checked ? tok : null); store("localStorage", "dz_remember", $("remember").checked ? "1" : null);
+  const gh = async (p, m = "GET", b) => {
+    const r = await fetch("https://api.github.com" + p, { method: m, cache: "no-store", headers: { Authorization: "Bearer " + tok, Accept: "application/vnd.github+json", ...(b ? { "Content-Type": "application/json" } : {}) }, body: b ? JSON.stringify(b) : undefined });
+    if (!r.ok) { const d = await r.json().catch(() => ({})); throw Object.assign(new Error("GitHub " + r.status), { status: r.status, gh: d.message || "" }); }
+    return r.status === 204 ? null : r.json().catch(() => null);
+  };
+  busy(true); say("Connecting to GitHub…");
+  try {
+    const owner = (await gh("/user")).login;
+    if (owner.toLowerCase() !== user.toLowerCase()) throw Object.assign(new Error("mismatch"), { mismatch: owner });
+    const repo = slugV(), base = `https://${owner.toLowerCase()}.github.io/${repo}`;
+    let info = await gh(`/repos/${owner}/${repo}`).catch(e => { if (e.status === 404) return null; throw e; });
+    let mine = []; try { mine = JSON.parse(store("localStorage", "dz_repos") || "[]"); } catch {}
+    if (info && !mine.includes(owner + "/" + repo) && !confirm(`The repository "${repo}" already exists. Replace its files?`)) { busy(false); return say(""); }
+    const fresh = !info;
+    if (fresh) info = await gh("/user/repos", "POST", { name: repo, description: ($("title").value.trim() || repo).slice(0, 150) + " (made with Dropz)", homepage: base, private: false, auto_init: true, has_issues: false, has_projects: false, has_wiki: false });
+    const branch = info.default_branch || "main"; if (fresh) await wait(2000);
+    const have = async () => { try { const t = await gh(`/repos/${owner}/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`); return Object.fromEntries((t.tree || []).filter(x => x.type === "blob").map(x => [x.path, x.sha])); } catch { return {}; } };
+    let cur = await have();
+    const list = await bundle(base); list.push([".nojekyll", new Uint8Array([10])]);
+    let i = 0;
+    for (const [f, bytes] of list) {
+      say(`Uploading ${++i}/${list.length}…`);
+      if (cur[f] && cur[f] === await gitSha(bytes)) continue;
+      for (let t = 0; ; t++) {
+        try {
+          const r = await gh(`/repos/${owner}/${repo}/contents/${f.split("/").map(encodeURIComponent).join("/")}`, "PUT", { message: "Dropz: " + f, content: b64(bytes), branch, ...(cur[f] ? { sha: cur[f] } : {}) });
+          if (r && r.content) cur[f] = r.content.sha; break;
+        } catch (e) { if (t >= 4 || ![404, 409, 422].includes(e.status)) throw e; await wait(1500 * (t + 1)); cur = await have(); }
+      }
+    }
+    await gh(`/repos/${owner}/${repo}/pages`, "POST", { build_type: "legacy", source: { branch, path: "/" } }).catch(e => { if (![409, 422].includes(e.status)) throw e; });
+    if (!mine.includes(owner + "/" + repo)) store("localStorage", "dz_repos", JSON.stringify([...mine, owner + "/" + repo]));
+    live(base + "/", link(`https://github.com/${owner}/${repo}`, "Open the repository") + "<br><small>GitHub Pages can take a minute or two to appear the first time.</small>");
+  } catch (e) {
+    console.error(e);
+    say(e.mismatch ? `That token belongs to "${esc(e.mismatch)}", not "${esc(user)}".` : e.status === 401 ? "GitHub rejected the token." :
+      e.status === 403 || e.status === 404 ? "The token lacks permission (needs Administration, Contents and Pages read and write)." + (e.gh ? " (" + esc(e.gh) + ")" : "") :
+      e.status === 422 ? "That repository name is not available. Try another page name." : "Could not publish to GitHub." + (e.gh ? " (" + esc(e.gh) + ")" : ""), 1);
+  }
+  busy(false);
+}
+$("ghuser").value = store("localStorage", "dz_ghuser") || "";
+$("ghtoken").value = store("sessionStorage", "dz_ghtoken") || store("localStorage", "dz_ghtoken") || "";
+$("remember").checked = !!store("localStorage", "dz_remember");
+
+$("bZip").onclick = async () => {
+  if (!ready()) return;
+  if (!window.JSZip) return say("The ZIP library did not load. Check your connection and reload.", 1);
+  try {
+    const z = new JSZip(), name = slugV();
+    for (const [path, bytes] of await bundle("")) z.file(path, bytes);
+    const blob = await z.generateAsync({ type: "blob", compression: "DEFLATE", compressionOptions: { level: 6 } });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name + ".zip";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    say("Downloaded <b>" + esc(name) + ".zip</b>. Unzip it and upload the folder to any host.");
+  } catch (e) { say("Could not make the ZIP: " + esc(e.message), 1); }
+};
+$("bSurge").onclick = () => { if (!anyBusy()) pubSurge(); };
+$("bVercel").onclick = () => { if (!anyBusy()) pubVercel(true); };
+$("bNetlify").onclick = () => { if (!anyBusy()) pubNetlify(true); };
+$("bGithub").onclick = () => { if (!anyBusy()) pubGithub(); };
+
+/* ---------- coming back from Netlify (#access_token) or Vercel (?code) ---------- */
+(async function () {
+  const h = new URLSearchParams(location.hash.slice(1)), q = new URLSearchParams(location.search);
+  if ((h.get("state") || "").startsWith("nl.") || (h.has("error") && store("sessionStorage", "dz_nstate"))) {
+    const expected = store("sessionStorage", "dz_nstate"); store("sessionStorage", "dz_nstate", null);
+    history.replaceState(null, "", location.pathname + location.search); /* keep the token out of the address bar */
+    await restoreDraft();
+    if (h.get("access_token") && expected && h.get("state") === expected) { store("sessionStorage", "dz_ntoken", h.get("access_token")); pubNetlify(false); }
+    else say("Netlify sign-in was cancelled or failed.", 1);
+  } else if ((q.get("state") || "").startsWith("vc.")) {
+    const expected = store("sessionStorage", "dz_vstate"); store("sessionStorage", "dz_vstate", null);
+    history.replaceState(null, "", location.pathname + location.hash);
+    await restoreDraft();
+    if (!q.get("code") || q.get("state") !== expected) return say("Vercel sign-in was cancelled or failed.", 1);
+    say("Signing in to Vercel…");
+    try {
+      const r = await fetch(WORKER + "/api/vercel-token", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: q.get("code"), redirect_uri: VC_REDIRECT }) });
+      const d = await r.json();
+      if (!r.ok || !d.access_token) throw new Error(d.error || r.status);
+      store("sessionStorage", "dz_vtoken", d.access_token); store("sessionStorage", "dz_vteam", d.team_id || null);
+      pubVercel(false);
+    } catch (e) { console.error(e); say("Could not sign in to Vercel: " + esc(e.message), 1); }
+  }
+})();
+</script>
+</body>
+</html>
