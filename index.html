@@ -46,6 +46,7 @@ header>div:first-child{display:flex;justify-content:space-between;align-items:ce
 #help p,#help ol,#help ul{margin:4px 0}#help ol,#help ul{padding-left:1.2rem}#help li{margin:3px 0}
 #help .intro{background:#fffde0;border-left:5px solid #faff00;border-radius:10px;padding:10px 12px;margin-top:10px}
 #help .x{position:absolute;top:10px;right:10px;width:34px;height:34px;padding:0;border-radius:50%;font-size:1.1rem;line-height:1}
+#help code{background:rgba(127,127,127,.18);border-radius:5px;padding:1px 5px;font-size:.9em}#help .chk{opacity:.85;font-size:.92em}#help details{margin:8px 0;border:1px solid rgba(127,127,127,.3);border-radius:10px;padding:6px 10px}#help summary{cursor:pointer;font-weight:600}
 @media(prefers-color-scheme:dark){#help{background:#211f27;color:#eeecf3}#help .intro{background:#2e2c10;color:#f6f4d0}}
 footer{text-align:center;color:#665a70;font-size:.85rem;padding:0 18px 28px}
 </style>
@@ -61,7 +62,28 @@ footer{text-align:center;color:#665a70;font-size:.85rem;padding:0 18px 28px}
 <p><b>Why it's useful:</b> no build tools, no Dropz account, no lock-in. Everything runs in your browser. Preview first, download a ready-to-host ZIP any time, or publish to your own Surge, Vercel, Netlify or GitHub account in one click.</p>
 </div>
 <h3>Surge.sh</h3>
-<ol><li>Type your email and a <b>new</b> Surge password (not your email password).</li><li>Press <b>Get free token</b>.</li><li>Click the link in Surge's verification email (check Spam) so your site stays live past 90 minutes.</li></ol>
+<p>Easiest: type your email and a <b>new</b> Surge password (not your email password), press <b>Get free token</b>, then click the link in Surge's verification email (check Spam) so sites stay live past 90 minutes.</p>
+<details><summary>Get the token from the command line instead</summary>
+<p class="chk">Publishing only needs the <b>Surge token</b> field. The email and password boxes are just a helper for <b>Get free token</b>.</p>
+<ol>
+<li><b>Log in with a clean email.</b> In Terminal run <code>npx surge login</code>, enter an email you haven't used with Surge, and pick a password.<br><span class="chk">Check: no login or password error, and <code>npx surge whoami</code> prints your Surge email.</span></li>
+<li><b>Print the token.</b> Run <code>npx surge token</code>.<br><span class="chk">Check: a token string prints. Copy it without extra spaces.</span></li>
+<li><b>Paste it into Dropz.</b> Open <b>Surge account</b>, paste into <b>Surge token</b>, and press <b>Surge.sh</b>.<br><span class="chk">Check: Dropz says Publishing… instead of asking for a token.</span></li>
+</ol></details>
+<details><summary>No verification email arrived?</summary>
+<ul>
+<li><b>Existing account or typo:</b> Surge won't resend a welcome email for an address that is already registered. Check the spelling or try another inbox or alias.</li>
+<li><b>Provider or Spam filtering:</b> Gmail and company mail servers can drop automated mail before it reaches Spam. Try a second address you control.</li>
+<li><b>Helper not saving a token:</b> if <code>npx surge token</code> works but <b>Get free token</b> fails, open your browser's DevTools, Network tab, and look at the <code>surge-token</code> response. Its error message tells you what the Dropz Worker received from Surge.</li>
+<li>You can still test a publish while you wait, but unverified Surge sites can expire after 90 minutes.</li>
+</ul></details>
+<details><summary>Already have a Surge account? Recover your token</summary>
+<ul>
+<li><b>Two-factor, passkey or Google/GitHub sign-in:</b> run <code>npx surge login --browser</code> and approve in the browser. Then run <code>npx surge token</code> and paste the result into <b>Surge token</b>. Accounts with two-factor can't use the email and password form in Dropz.</li>
+<li><b>Forgot the password:</b> run <code>npx surge login</code> and type the password wrong three times, and Surge offers to email you reset instructions. You can also run <code>curl -X POST "https://surge.surge.sh/token/reset/you@example.com"</code> with your own address. It answers <code>201</code> whether or not the address has an account.</li>
+<li><b>No reset email:</b> look in Spam, Promotions and All Mail, update the tool with <code>npm install -g surge</code> or try another network, or write to <code>support@surge.sh</code> (also the way to go if you no longer have that mailbox).</li>
+<li><b>Just want to test Dropz now:</b> use a fresh email or alias with <code>npx surge login</code>. Surge creates the account on first login.</li>
+</ul></details>
 <h3>Vercel</h3>
 <p>One-time sign-in redirect. Your files and title are saved on your device and come back when you return. It publishes to your own account.</p>
 <h3>Netlify</h3>
@@ -111,6 +133,7 @@ footer{text-align:center;color:#665a70;font-size:.85rem;padding:0 18px 28px}
       <label for="spass">New Surge password (not your email password)</label><input id="spass" type="password" autocomplete="new-password">
       <div class="row" style="margin-top:10px"><button type="button" id="getToken">Get free token</button><button type="button" id="forget">Forget token</button></div>
       <p class="note">Check your inbox (and Spam) for Surge's verification link, or new sites stop working after 90 minutes.</p>
+       <p class="note">No email, or the button fails? Run <code>npx surge login</code>, then <code>npx surge token</code>, and paste the token above. Only the token is needed to publish. Two-factor account? Use <code>npx surge login --browser</code>. More help: the <b>i</b> button.</p>
     </details>
     <details id="ghBox"><summary>GitHub account</summary>
       <label for="ghuser">Username</label><input id="ghuser" autocapitalize="none" autocomplete="username">
