@@ -152,14 +152,22 @@ function add(it) {
   it.url = URL.createObjectURL(new Blob([it.bytes], { type: it.mime || "application/octet-stream" }));
   files.push(it);
 }
-$("drop").addEventListener("dragover", e => { e.preventDefault(); $("drop").classList.add("over"); });
-$("drop").addEventListener("dragleave", () => $("drop").classList.remove("over"));
-$("drop").addEventListener("drop", async e => { /* webkitGetAsEntry only works while the drop event runs */
-  e.preventDefault(); $("drop").classList.remove("over");
-  const entries = [...(e.dataTransfer.items || [])].map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean), pairs = [];
-  if (entries.length) { for (const en of entries) await walk(en, pairs); stripRoot(pairs); }
-  else [...e.dataTransfer.files].forEach(f => pairs.push([f.name, f]));
-  addFiles(pairs);
+/* the whole page is a drop target (a drop outside the box would make the browser open the file instead) */
+const hasFiles = e => [...(e.dataTransfer?.types || [])].includes("Files");
+let dragDepth = 0;
+addEventListener("dragenter", e => { if (!hasFiles(e)) return; e.preventDefault(); dragDepth++; $("drop").classList.add("over"); });
+addEventListener("dragover", e => { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = "copy"; });
+addEventListener("dragleave", e => { if (!hasFiles(e)) return; if (--dragDepth <= 0) { dragDepth = 0; $("drop").classList.remove("over"); } });
+addEventListener("drop", async e => { /* webkitGetAsEntry only works while the drop event runs */
+  if (!hasFiles(e)) return;
+  e.preventDefault(); dragDepth = 0; $("drop").classList.remove("over");
+  const entries = [...(e.dataTransfer.items || [])].map(i => i.kind === "file" && i.webkitGetAsEntry ? i.webkitGetAsEntry() : null).filter(Boolean);
+  const plain = [...(e.dataTransfer.files || [])], pairs = [];
+  try {
+    if (entries.length) { for (const en of entries) await walk(en, pairs); stripRoot(pairs); }
+    if (!pairs.length) plain.forEach(f => pairs.push([f.name, f]));
+    await addFiles(pairs);
+  } catch (err) { console.error(err); say("Could not read those files. Try Choose files instead.", 1); }
 });
 $("drop").onclick = e => { if (e.target.tagName !== "BUTTON") $("fin").click(); };
 $("drop").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("fin").click(); } };
