@@ -453,13 +453,15 @@ CONTENT.forEach(id => $(id).addEventListener("input", () => { clearTimeout(timer
 /* Mobile / Desktop preview: the page renders at a real width, scaled to fit */
 let devW = 390, devH = 640;
 function fit() {
-  const pw = $("pw"), fr = $("prev"), k = Math.min(1, pw.clientWidth / devW);
+  const pw = $("pw"), fr = $("prev"); if (!pw.clientWidth) return; /* card still hidden: refit when it appears */
+  const k = Math.min(1, pw.clientWidth / devW);
   const h = matchMedia("(min-width:900px)").matches ? Math.max(360, Math.min(devH, innerHeight - 160)) : devH; /* pinned preview must fit the window */
   fr.style.width = devW + "px"; fr.style.height = h + "px"; fr.style.transform = `scale(${k})`;
   fr.style.marginLeft = Math.max(0, (pw.clientWidth - devW * k) / 2) + "px"; pw.style.height = Math.round(h * k) + 2 + "px";
 }
 function dev(m) { devW = m ? 390 : 1100; devH = m ? 640 : 760; $("dm").setAttribute("aria-pressed", m); $("dd").setAttribute("aria-pressed", !m); fit(); }
 $("dm").onclick = () => dev(true); $("dd").onclick = () => dev(false); addEventListener("resize", fit); dev(true);
+if (window.ResizeObserver) new ResizeObserver(fit).observe($("pw")); /* starts in Mobile view as soon as the preview card is shown */
 function preview() {
   queueSave();
   if (!files.length && !hasContent()) return;
