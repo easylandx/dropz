@@ -1028,7 +1028,7 @@ function applyLang(lang) {
 /* WhatsApp: computers go straight to WhatsApp Web, phones straight to the app (no wa.me "continue to chat" screen) */
 function shareLink() {
   const a = $("share"), lang = LG(), ua = navigator.userAgent;
-  const text = encodeURIComponent(SHARE[lang] + " easylandx.github.io/dropz/");
+  const text = encodeURIComponent(SHARE[lang] + " https://easylandx.github.io/dropz/");
   const mobile = /Android|iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   a.removeAttribute("target"); a.removeAttribute("rel");
   if (mobile) a.href = "whatsapp://send?text=" + text;
