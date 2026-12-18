@@ -221,7 +221,10 @@ let textTitle = "", textDesc = "";
 const hasContent = () => !!(textTitle || CONTENT.some(id => $(id).value.trim()));
 const ext = n => (n.split(".").pop() || "").toLowerCase();
 const TEXTEXT = ["txt", "md", "markdown", "text"];
-const MIME = { css: "text/css", js: "text/javascript", mjs: "text/javascript" };
+const MIME = { css: "text/css", js: "text/javascript", mjs: "text/javascript", html: "text/html", htm: "text/html", json: "application/json", svg: "image/svg+xml",
+  jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp", avif: "image/avif", bmp: "image/bmp", ico: "image/x-icon",
+  mp4: "video/mp4", m4v: "video/mp4", webm: "video/webm", mov: "video/quicktime", ogv: "video/ogg", mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg", m4a: "audio/mp4", flac: "audio/flac",
+  pdf: "application/pdf", woff: "font/woff", woff2: "font/woff2", ttf: "font/ttf", otf: "font/otf" };
 
 /* ---------- reading text and HTML into the fields ---------- */
 function addLines(id, arr) {
@@ -490,11 +493,43 @@ function cssUrl(f) { /* a stylesheet whose own url(...) files point at their blo
   const u = URL.createObjectURL(new Blob([t], { type: "text/css" })); cssCache.set(f.path, u); return u;
 }
 function rewriteHtml(html, dir) {
+  const ATTR = /(\s(?:src|href|poster|data-src|data-bg|data-original|data-lazy-src|data-full|data-large|data-image)\s*=\s*)(?:(["'])([\s\S]*?)\2|([^\s"'>]+))/gi;
+  const SRCSET = /(\s(?:srcset|data-srcset)\s*=\s*)(["'])([\s\S]*?)\2/gi;
+  const fixSet = v => v.split(",").map(x => { const [u, ...r] = x.trim().split(/\s+/); return [localUrl(u, dir), ...r].join(" "); }).join(", ");
   return html
-    .replace(/(\s(?:src|href|poster|data-src|data-bg)\s*=\s*)(["'])(.*?)\2/gi, (m, a, q, v) => a + q + localUrl(v, dir) + q)
-    .replace(/(\ssrcset\s*=\s*)(["'])(.*?)\2/gi, (m, a, q, v) => a + q + v.split(",").map(x => { const [u, ...r] = x.trim().split(/\s+/); return [localUrl(u, dir), ...r].join(" "); }).join(", ") + q)
+    .replace(ATTR, (m, a, q, v1, v2) => { const o = q ? v1 : v2, n = localUrl(o.trim(), dir); return a + (q || '"') + n + (q || '"'); })
+    .replace(SRCSET, (m, a, q, v) => a + q + fixSet(v) + q)
     .replace(/url\(\s*(['"]?)([^)'"]+)\1\s*\)/gi, (m, q, v) => `url(${q}${localUrl(v, dir)}${q})`);
 }
+/* runtime safety net inside the preview: anything a page script builds later (gallery images, lazy loading, fetch) is pointed at the dropped files too */
+const SHIMJS = "(" + function (cfg) {
+  const map = cfg.map, dir = cfg.dir;
+  const norm = p => { const o = []; for (const x of p.split("/")) { if (!x || x === ".") continue; if (x === "..") o.pop(); else o.push(x); } return o.join("/"); };
+  const res = ref => {
+    ref = (ref || "").trim();
+    if (!ref || /^(#|[a-z][a-z0-9+.-]*:|\/\/)/i.test(ref)) return null;
+    let q = ref.split(/[?#]/)[0]; try { q = decodeURIComponent(q); } catch (e) {}
+    q = norm(q.startsWith("/") ? q.slice(1) : (dir ? dir + "/" : "") + q).toLowerCase();
+    const u = map[q]; return u ? u + ((ref.match(/[?#].*$/) || [""])[0]) : null;
+  };
+  const ATTRS = ["src", "poster", "data-src", "data-bg", "data-original", "data-lazy-src", "data-full", "data-large", "data-image"];
+  const fix = el => {
+    if (!el || el.nodeType !== 1) return;
+    for (const a of ATTRS) { const v = el.getAttribute(a); if (v && v.slice(0, 5) !== "blob:") { const u = res(v); if (u) el.setAttribute(a, u); } }
+    if (el.localName === "link" || el.localName === "image" || el.localName === "use") { const v = el.getAttribute("href"); if (v && !/\.html?([?#]|$)/i.test(v) && v.slice(0, 5) !== "blob:") { const u = res(v); if (u && !/\.css([?#]|$)/i.test(v)) el.setAttribute("href", u); } }
+    const st = el.getAttribute("style");
+    if (st && st.indexOf("url(") > -1) { const n = st.replace(/url\(\s*(['"]?)([^)'"]+)\1\s*\)/gi, (m, q, v) => { const u = res(v); return u ? "url(" + q + u + q + ")" : m; }); if (n !== st) el.setAttribute("style", n); }
+  };
+  const all = root => { fix(root); if (root.querySelectorAll) root.querySelectorAll("*").forEach(fix); };
+  try {
+    new MutationObserver(ms => { for (const m of ms) { if (m.type === "attributes") fix(m.target); else m.addedNodes.forEach(all); } })
+      .observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ATTRS.concat(["style"]) });
+  } catch (e) {}
+  all(document.documentElement);
+  document.addEventListener("DOMContentLoaded", () => all(document.documentElement));
+  addEventListener("load", () => all(document.documentElement));
+  const of = window.fetch; if (of) window.fetch = (i, o) => { try { const u = typeof i === "string" ? res(i) : null; if (u) i = u; } catch (e) {} return of.call(window, i, o); };
+} + ")";
 const NAVJS = "(" + function () { /* inside the preview: clicks on links to the site's other pages ask Dropz to show that page */
   addEventListener("click", e => {
     const a = e.target.closest && e.target.closest("a[href]"); if (!a) return;
@@ -510,7 +545,9 @@ function ownPreview() {
   if (key === ownKey) return; ownKey = key;
   cssCache.forEach(u => URL.revokeObjectURL(u)); cssCache.clear();
   lastHtml = rewriteHtml(dec(f.bytes), dirOf(f.path));
-  $("prev").srcdoc = lastHtml + `<script>${NAVJS}<\/script>`;
+  const map = {}; files.forEach(x => { if (!/\.html?$/i.test(x.path)) map[x.path.toLowerCase()] = /\.css$/i.test(x.path) ? cssUrl(x) : x.url; });
+  const cfg = JSON.stringify({ map, dir: dirOf(f.path) }).replace(/</g, "\\u003c");
+  $("prev").srcdoc = lastHtml + `<script>${NAVJS}<\/script><script>${SHIMJS}(${cfg})<\/script>`;
   $("pvnote").textContent = ownPage.toLowerCase() === "index.html" ? "This is your own site, exactly as it will be published." : `Showing ${ownPage}. Reload the page to go back to the home page.`;
 }
 addEventListener("message", e => {
