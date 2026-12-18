@@ -49,6 +49,14 @@ header>div:first-child{display:flex;justify-content:space-between;align-items:ce
 #help code{background:rgba(127,127,127,.18);border-radius:5px;padding:1px 5px;font-size:.9em}#help .chk{opacity:.85;font-size:.92em}#help details{margin:8px 0;border:1px solid rgba(127,127,127,.3);border-radius:10px;padding:6px 10px}#help summary{cursor:pointer;font-weight:600}
 @media(prefers-color-scheme:dark){#help{background:#211f27;color:#eeecf3}#help .intro{background:#2e2c10;color:#f6f4d0}}
 textarea{resize:vertical}
+#after[hidden]{display:none}
+#rbar b{display:block}
+@media(min-width:900px){
+header>div,.wrap{max-width:1180px}
+#after{display:grid;grid-template-columns:minmax(0,1fr) 440px;column-gap:20px;align-items:start}
+#after>*{grid-column:1}
+#after>#pvcard{grid-column:2;grid-row:1/span 4;position:sticky;top:max(16px,env(safe-area-inset-top))}
+}
 .seg{display:flex;gap:8px;margin:8px 0 10px}.seg button{padding:6px 14px}.seg button[aria-pressed=true]{background:#6d28d9;color:#fff}
 #pw{overflow:hidden;width:100%}#prev{display:block;max-width:none;transform-origin:top left;transition:none}
 #content details textarea{margin-top:6px}
@@ -62,7 +70,7 @@ footer{text-align:center;color:#665a70;font-size:.85rem;padding:0 18px 28px}
 <button type="button" class="x" id="helpX" aria-label="Close">✕</button>
 <h2 id="helpT">How Dropz works &amp; why it's useful</h2>
 <div class="intro">
-<p><b>What it does:</b> drop text, images, PDFs, videos, audio, a ZIP or a whole folder (up to 40 MB) and Dropz turns it into a clean, responsive one-page website. It fills in the title, description, page name and accent color for you, and reads text or Markdown files into editable fields (about, services, hours, contact links). iPhone HEIC photos are converted to JPEG. If your folder already has an <code>index.html</code>, Dropz publishes your site as it is.</p>
+<p><b>What it does:</b> drop text, images, PDFs, videos, audio, a ZIP or a whole folder (up to 40 MB) and Dropz turns it into a clean, responsive one-page website. It fills in the title, description, page name and accent color for you, and reads text or Markdown files into editable fields (about, services, hours, contact links). iPhone HEIC photos are converted to JPEG, and large photos are shrunk to about 1800 px. If your folder already has an <code>index.html</code>, Dropz publishes your site as it is.</p>
 <p><b>Why it's useful:</b> no build tools, no Dropz account, no lock-in. Everything runs in your browser. Preview first, download a ready-to-host ZIP any time, or publish to your own Surge, Vercel, Netlify or GitHub account in one click.</p>
 </div>
 <h3>Surge.sh</h3>
@@ -119,6 +127,9 @@ footer{text-align:center;color:#665a70;font-size:.85rem;padding:0 18px 28px}
 
 <main class="wrap">
 
+<div id="rbar" class="card" hidden role="status"><b>You have an unfinished draft</b><span class="note">Your last edits were saved on this device.</span>
+  <div class="row" style="margin-top:10px"><button type="button" class="main" id="rRestore">Restore draft</button><button type="button" id="rNew">Start over</button></div></div>
+
 <div id="drop" tabindex="0" role="button" aria-label="Drop files here or press Enter to choose files">
   <b>Drop files here</b>
   <small>Text or Markdown, images (HEIC too), PDF, video, audio, CSS/JS, a ZIP or a whole folder</small>
@@ -146,7 +157,7 @@ footer{text-align:center;color:#665a70;font-size:.85rem;padding:0 18px 28px}
     <details><summary>Custom HTML (goes at the bottom)</summary><textarea id="custom" rows="5" spellcheck="false"></textarea></details>
   </fieldset>
 
-  <div class="card"><b>Preview</b>
+  <div class="card" id="pvcard"><b>Preview</b>
     <div class="seg"><button type="button" id="dm" aria-pressed="true">Mobile</button><button type="button" id="dd" aria-pressed="false">Desktop</button></div>
     <div id="pw"><iframe id="prev" title="Preview" sandbox="allow-scripts allow-popups"></iframe></div>
   </div>
@@ -162,7 +173,7 @@ footer{text-align:center;color:#665a70;font-size:.85rem;padding:0 18px 28px}
     <details id="surgeBox"><summary>Surge account</summary>
       <label for="stoken">Surge token</label><input id="stoken" autocomplete="off" placeholder="Paste a token, or get one below">
       <label for="semail">Email</label><input id="semail" type="email" autocomplete="email" placeholder="you@gmail.com">
-      <label for="spass">New Surge password (not your email password)</label><input id="spass" type="password" autocomplete="new-password">
+      <label for="spass">New Surge password (not your email password). Sent to the Worker once, never stored.</label><input id="spass" type="password" autocomplete="new-password">
       <div class="row" style="margin-top:10px"><button type="button" id="getToken">Get free token</button><button type="button" id="forget">Forget token</button></div>
       <p class="note">Check your inbox (and Spam) for Surge's verification link, or new sites stop working after 90 minutes.</p>
        <p class="note">No email, or the button fails? Run <code>npx surge login</code>, then <code>npx surge token</code>, and paste the token above. Only the token is needed to publish. Two-factor account? Use <code>npx surge login --browser</code>. On iPhone, see the <b>i</b> button.</p>
@@ -203,7 +214,7 @@ const kindOf = (n, m) =>
   /\.pdf$/i.test(n) ? "pdf" : /\.(txt|md|markdown)$/i.test(n) ? "text" : /\.(css|js|mjs)$/i.test(n) ? "code" : "other";
 const ICON = { image: "🖼️", video: "🎬", audio: "🎵", pdf: "📄", text: "📝", code: "🧩", other: "📎" };
 
-let files = [], coverIdx = -1, touched = {}, timer;
+let files = [], coverIdx = -1, touched = {}, timer, saveT, draftPending = true; /* draftPending: an older saved draft is waiting for Restore / Start over */
 const CONTENT = ["bio", "services", "hours", "links", "custom"];
 let textTitle = "", textDesc = "";
 const hasContent = () => !!(textTitle || CONTENT.some(id => $(id).value.trim()));
@@ -262,12 +273,13 @@ function parseHtml(src) {
 }
 
 /* ---------- HEIC and big photos -> JPEG ---------- */
-async function toJpeg(blob, max = 1800) {
+async function toJpeg(blob, max = 1800, alphaSafe = false) {
   try {
     const bmp = await createImageBitmap(blob), k = Math.min(1, max / Math.max(bmp.width, bmp.height));
     if (k === 1 && blob.size < 600000) return blob;
     const cv = document.createElement("canvas"); cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
-    cv.getContext("2d").drawImage(bmp, 0, 0, cv.width, cv.height);
+    const cx = cv.getContext("2d"); cx.drawImage(bmp, 0, 0, cv.width, cv.height);
+    if (alphaSafe) { const d = cx.getImageData(0, 0, cv.width, cv.height).data; for (let i = 3; i < d.length; i += 4) if (d[i] < 255) return blob; } /* transparent images stay as they are */
     return await new Promise(r => cv.toBlob(b => r(b || blob), "image/jpeg", .82));
   } catch { return blob; }
 }
@@ -308,8 +320,8 @@ async function addFiles(pairs) {
     items.push({ path, mime: f.type || "", bytes: new Uint8Array(await f.arrayBuffer()) });
   }
   /* a folder with its own index.html is published untouched; otherwise text fills the fields and HEIC becomes JPEG */
-  const ownSite = own() || items.some(i => i.path.toLowerCase() === "index.html"), bad = []; let read = 0, conv = 0;
-  if (items.some(i => /\.(heic|heif)$/i.test(i.path)) && !ownSite) say("Converting photos…");
+  const ownSite = own() || items.some(i => i.path.toLowerCase() === "index.html"), bad = []; let read = 0, conv = 0, shr = 0;
+  if (!ownSite && items.some(i => /\.(heic|heif)$/i.test(i.path) || (/\.(jpe?g|webp|avif)$/i.test(i.path) && i.bytes.length > 600000))) say("Preparing photos…");
   for (const it of items) {
     const e = ext(it.path);
     if (!ownSite && TEXTEXT.includes(e)) { parseText(dec(it.bytes)); read++; continue; }
@@ -319,12 +331,21 @@ async function addFiles(pairs) {
         const jb = await toJpeg(await heicToJpeg(it.bytes));
         it.bytes = new Uint8Array(await jb.arrayBuffer()); it.path = it.path.replace(/\.\w+$/, "") + ".jpg"; it.mime = "image/jpeg"; conv++;
       } catch { bad.push(it.path.split("/").pop()); continue; }
+    } else if (!ownSite && /^(jpe?g|webp|avif)$/.test(e) && it.bytes.length > 600000) {
+      /* big photos only: shrink to about 1800 px; PNG, GIF, SVG and transparent images are left alone */
+      try {
+        const jb = await toJpeg(new Blob([it.bytes], { type: MIME[e] || "image/" + e }), 1800, true);
+        if (jb.size < it.bytes.length) {
+          it.bytes = new Uint8Array(await jb.arrayBuffer()); it.mime = "image/jpeg"; shr++;
+          if (e !== "jpg" && e !== "jpeg") it.path = it.path.replace(/\.\w+$/, "") + ".jpg";
+        }
+      } catch {}
     }
     add(it);
   }
   await afterChange(true);
   if (bad.length) say("Skipped (HEIC could not be converted here): " + esc(bad.join(", ")), 1);
-  else if (read || conv) say([read ? `Read ${read} text file${read === 1 ? "" : "s"} into the fields.` : "", conv ? `Converted ${conv} HEIC photo${conv === 1 ? "" : "s"} to JPEG.` : "", "Check every field before publishing."].filter(Boolean).join(" "));
+  else if (read || conv || shr) say([read ? `Read ${read} text file${read === 1 ? "" : "s"} into the fields.` : "", conv ? `Converted ${conv} HEIC photo${conv === 1 ? "" : "s"} to JPEG.` : "", shr ? `Shrank ${shr} large photo${shr === 1 ? "" : "s"}.` : "", "Check every field before publishing."].filter(Boolean).join(" "));
   else say("");
 }
 function add(it) {
@@ -427,12 +448,14 @@ CONTENT.forEach(id => $(id).addEventListener("input", () => { clearTimeout(timer
 let devW = 390, devH = 640;
 function fit() {
   const pw = $("pw"), fr = $("prev"), k = Math.min(1, pw.clientWidth / devW);
-  fr.style.width = devW + "px"; fr.style.height = devH + "px"; fr.style.transform = `scale(${k})`;
-  fr.style.marginLeft = Math.max(0, (pw.clientWidth - devW * k) / 2) + "px"; pw.style.height = Math.round(devH * k) + 2 + "px";
+  const h = matchMedia("(min-width:900px)").matches ? Math.max(360, Math.min(devH, innerHeight - 160)) : devH; /* pinned preview must fit the window */
+  fr.style.width = devW + "px"; fr.style.height = h + "px"; fr.style.transform = `scale(${k})`;
+  fr.style.marginLeft = Math.max(0, (pw.clientWidth - devW * k) / 2) + "px"; pw.style.height = Math.round(h * k) + 2 + "px";
 }
 function dev(m) { devW = m ? 390 : 1100; devH = m ? 640 : 760; $("dm").setAttribute("aria-pressed", m); $("dd").setAttribute("aria-pressed", !m); fit(); }
 $("dm").onclick = () => dev(true); $("dd").onclick = () => dev(false); addEventListener("resize", fit); dev(true);
 function preview() {
+  queueSave();
   if (!files.length && !hasContent()) return;
   if (own()) { $("prev").srcdoc = "<p style='font:16px system-ui;padding:16px'>Your own website is published as it is. Preview it after publishing.</p>"; return; }
   outNames(); $("prev").srcdoc = page(f => f.url, "");
@@ -571,6 +594,12 @@ const idbPut = async v => { const db = await idb(); return new Promise((ok, no) 
 const idbGet = async () => { const db = await idb(); return new Promise(ok => { const q = db.transaction("d").objectStore("d").get("draft"); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); }); };
 const idbDel = async () => { const db = await idb(); db.transaction("d", "readwrite").objectStore("d").delete("draft"); };
 const saveDraft = () => idbPut({ f: Object.fromEntries(["title", "desc", "slug", "color", ...CONTENT].map(k => [k, $(k).value])), tt: textTitle, td: textDesc, touched, coverIdx, files: files.map(({ path, mime, bytes }) => ({ path, mime, bytes })) });
+/* autosave: about a second after the last edit, the draft is kept on this device */
+function queueSave() {
+  if (draftPending) return;
+  clearTimeout(saveT);
+  saveT = setTimeout(async () => { try { if (!files.length && !hasContent()) await idbDel(); else await saveDraft(); } catch {} }, 1000);
+}
 async function restoreDraft() {
   try {
     const d = await idbGet(); if (!d) return; await idbDel();
@@ -755,6 +784,19 @@ $("bSurge").onclick = () => { if (!anyBusy()) pubSurge(); };
 $("bVercel").onclick = () => { if (!anyBusy()) pubVercel(true); };
 $("bNetlify").onclick = () => { if (!anyBusy()) pubNetlify(true); };
 $("bGithub").onclick = () => { if (!anyBusy()) pubGithub(); };
+
+/* ---------- saved draft: offer Restore / Start over (a sign-in redirect restores by itself, below) ---------- */
+(function () {
+  const h = new URLSearchParams(location.hash.slice(1)), q = new URLSearchParams(location.search);
+  if ((h.get("state") || "").startsWith("nl.") || (h.has("error") && store("sessionStorage", "dz_nstate")) || (q.get("state") || "").startsWith("vc.")) { draftPending = false; return; }
+  idbGet().then(d => {
+    const has = d && ((d.files && d.files.length) || d.tt || ["title", "desc", "bio", "services", "hours", "links", "custom"].some(k => d.f && d.f[k]));
+    if (!has) { draftPending = false; return; }
+    $("rbar").hidden = false;
+    $("rRestore").onclick = async () => { draftPending = false; $("rbar").hidden = true; await restoreDraft(); };
+    $("rNew").onclick = async () => { draftPending = false; $("rbar").hidden = true; try { await idbDel(); } catch {} };
+  }).catch(() => { draftPending = false; });
+})();
 
 /* ---------- coming back from Netlify (#access_token) or Vercel (?code) ---------- */
 (async function () {
