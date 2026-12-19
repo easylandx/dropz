@@ -101,6 +101,11 @@ header p{margin:0;font-weight:700;color:#fff}
 .sw{width:30px;height:30px;padding:0;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #0004}
 .tpls{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.tpls .rnd{grid-column:1/-1}
 .tpls button{border-radius:12px;padding:10px 4px;font-size:.85rem}.tpls button[aria-pressed=true]{background:#6d28d9;color:#fff}
+#mypages{margin:0 0 18px}#mypages summary{display:flex;gap:8px;align-items:center}#mypages summary span{color:#665a70;font-weight:600}
+#mpL{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px;max-height:320px;overflow:auto}
+#mpL li{display:flex;align-items:center;gap:8px;background:#f5f1ff;border-radius:12px;padding:8px 10px}#mpL .none{justify-content:center;color:#665a70}
+#mpL .mt{flex:1;min-width:0;display:flex;flex-direction:column}#mpL .mt b,#mpL .mt a{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#mpL .mt small{color:#665a70}
+#mpL button{padding:3px 10px;font-size:.85rem}
 textarea{resize:vertical}
 #after[hidden]{display:none}
 #rbar b{display:block}
@@ -191,6 +196,12 @@ footer{text-align:center;color:#665a70;font-size:.85rem;padding:0 18px 28px}
 
 <div id="rbar" class="card" hidden role="status"><b>You have an unfinished draft</b><span class="note">Your last edits were saved on this device.</span>
   <div class="row" style="margin-top:10px"><button type="button" class="main" id="rRestore">Restore draft</button><button type="button" id="rNew">Start over</button></div></div>
+
+<section id="mypages" class="card" aria-label="My published pages"><details><summary><b id="mpT"></b><span id="mpN"></span></summary>
+  <input id="mpQ" type="search" autocomplete="off" style="margin-top:10px">
+  <ul id="mpL"></ul>
+  <div class="row" style="margin-top:10px"><button type="button" id="mpClear"></button></div>
+  <p class="note" id="mpNote"></p></details></section>
 
 <div id="drop" tabindex="0" role="button" aria-label="Drop files here or press Enter to choose files">
   <b>Drop files here</b>
@@ -850,7 +861,41 @@ async function bundle(base) { /* [[path, bytes], ...] ready to upload */
 /* ---------- publish helpers ---------- */
 const say = (html, isErr) => { $("status").innerHTML = html ? `<p class="${isErr ? "err" : ""}" style="margin:0">${html}</p>` : ""; };
 const link = (h, t) => `<a href="${esc(h)}" target="_blank" rel="noopener">${esc(t || h)}</a>`;
+/* ---------- my pages: every published link is kept in this browser (searchable list on the first screen) ---------- */
+const PAGES_KEY = "dz_pages";
+const getPages = () => { try { const a = JSON.parse(store("localStorage", PAGES_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch { return []; } };
+const setPages = list => store("localStorage", PAGES_KEY, JSON.stringify(list.slice(0, 300)));
+const hostOf = u => { try { const h = new URL(u).hostname; return /surge\.sh$/.test(h) ? "Surge" : /vercel\.app$/.test(h) ? "Vercel" : /netlify\.app$/.test(h) ? "Netlify" : /github\.io$/.test(h) ? "GitHub" : h; } catch { return ""; } };
+const pageKey = u => String(u).replace(/\/+$/, "").toLowerCase();
+function savePage(url) {
+  const list = getPages().filter(p => pageKey(p.url) !== pageKey(url));
+  list.unshift({ url, title: $("title").value.trim() || url, host: hostOf(url), t: Date.now() });
+  setPages(list); renderPages();
+}
+function renderPages() {
+  const all = getPages(), q = $("mpQ").value.trim().toLowerCase();
+  $("mpQ").hidden = $("mpClear").parentNode.hidden = !all.length;
+  $("mpT").textContent = TT("My published pages", "Mis páginas publicadas");
+  $("mpN").textContent = "(" + all.length + ")";
+  $("mpQ").placeholder = TT("Search by name or link…", "Buscar por nombre o enlace…");
+  $("mpQ").setAttribute("aria-label", $("mpQ").placeholder);
+  $("mpClear").textContent = TT("Clear list", "Vaciar lista");
+  $("mpNote").textContent = TT("Saved only in this browser. Removing an item does not take the page offline.", "Se guarda solo en este navegador. Quitar un elemento no desconecta la página.");
+  const rows = all.map((p, i) => [p, i]).filter(([p]) => !q || (p.title + " " + p.url + " " + p.host).toLowerCase().includes(q));
+  $("mpL").innerHTML = rows.length ? rows.map(([p, i]) =>
+    `<li><div class="mt"><b>${esc(p.title)}</b><a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.url.replace(/^https?:\/\//, ""))}</a><small>${esc(p.host)} · ${esc(new Date(p.t).toLocaleDateString(LG()))}</small></div>` +
+    `<button type="button" data-cp="${i}">${TT("Copy", "Copiar")}</button><button type="button" data-rm="${i}" aria-label="${TT("Remove", "Quitar")} ${esc(p.title)}">✕</button></li>`).join("")
+    : `<li class="none">${all.length ? TT("No pages match.", "Ninguna página coincide.") : TT("Pages you publish will appear here.", "Las páginas que publiques aparecerán aquí.")}</li>`;
+}
+$("mpQ").addEventListener("input", renderPages);
+$("mpL").onclick = e => {
+  const cp = e.target.closest("[data-cp]"), rm = e.target.closest("[data-rm]"), all = getPages();
+  if (cp && all[+cp.dataset.cp]) navigator.clipboard.writeText(all[+cp.dataset.cp].url).then(() => { cp.textContent = TT("Copied", "Copiado"); setTimeout(() => { if (cp.isConnected) cp.textContent = TT("Copy", "Copiar"); }, 1500); }).catch(() => {});
+  if (rm) { all.splice(+rm.dataset.rm, 1); setPages(all); renderPages(); }
+};
+$("mpClear").onclick = () => { if (confirm(TT("Clear the whole list of published pages from this browser?", "¿Vaciar de este navegador toda la lista de páginas publicadas?"))) { setPages([]); renderPages(); } };
 function live(url, extra = "") {
+  savePage(url);
   $("status").innerHTML = `<div class="live"><strong>${TT("Live!", "¡En línea!")}</strong><br>${link(url)}${extra ? "<br>" + extra : ""}<br><button type="button" id="copy" style="margin-top:8px">${TT("Copy link", "Copiar enlace")}</button></div>`;
   $("copy").onclick = e => navigator.clipboard.writeText(url).then(() => e.target.textContent = TT("Copied", "Copiado")).catch(() => {});
 }
@@ -1215,6 +1260,7 @@ function applyLang(lang) {
   $("info").setAttribute("aria-label", HELP_LABEL[lang]); $("info").title = HELP_LABEL[lang];
   document.title = lang === "es" ? "Dropz: suelta archivos, consigue una web" : "Dropz: drop files, get a website";
   shareLink();
+  try { renderPages(); } catch {}
   try { renderList(); updSuffix(); if (files.length || hasContent()) preview(); } catch {}
 }
 /* WhatsApp: computers go straight to WhatsApp Web, phones straight to the app (no wa.me "continue to chat" screen) */
