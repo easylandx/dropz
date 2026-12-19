@@ -140,6 +140,14 @@ footer{text-align:center;color:#665a70;font-size:.85rem;padding:0 18px 28px}
 <li><b>Helper not saving a token:</b> if <code>npx surge token</code> works but <b>Get free token</b> fails, open your browser's DevTools, Network tab, and look at the <code>surge-token</code> response. Its error message tells you what the Dropz Worker received from Surge.</li>
 <li>You can still test a publish while you wait, but unverified Surge sites can expire after 90 minutes.</li>
 </ul></details>
+<details><summary>Site says "This domain is paused"?</summary>
+<p class="chk">Full message: <i>This domain is paused — needs to verify their email address before it can serve again.</i> It means the Surge account that owns the domain has not verified its email yet.</p>
+<ol>
+<li><b>Confirm which account owns the session.</b> Run <code>npx surge whoami</code>. Use <code>npx</code>: plain <code>surge</code> can fail on Windows if the global install is not on your PATH.<br><span class="chk">Check: it prints an email address. That is the one to verify, and it may not be the one you expected.</span></li>
+<li><b>Verify that address.</b> Open that inbox (Gmail included) and search for Surge's verification email. Look in Inbox, Spam/Junk, Promotions and All Mail, then click the link.<br><span class="chk">Check: the link opens a Surge confirmation page with no error.</span></li>
+<li><b>One verification unlocks everything.</b> Verifying the account unlocks every domain listed under it, not just this one. Then test with a hard refresh (<code>Ctrl+F5</code> on Windows/Linux, <code>Cmd+Shift+R</code> on Mac) or an incognito window.<br><span class="chk">Check: your page loads instead of the paused notice.</span></li>
+<li><b>Still paused or 404?</b> After clearing the cache, publish again with <code>npx surge &lt;folder&gt; &lt;domain&gt;.surge.sh</code>, or press <b>Surge.sh</b> in Dropz again.<br><span class="chk">Check: Surge or Dropz reports a successful publish, and the live URL opens in a fresh window.</span></li>
+</ol></details>
 <details><summary>Already have a Surge account? Recover your token</summary>
 <ul>
 <li><b>Two-factor, passkey or Google/GitHub sign-in:</b> run <code>npx surge login --browser</code> and approve in the browser. Then run <code>npx surge token</code> and paste the result into <b>Surge token</b>. Accounts with two-factor can't use the email and password form in Dropz.</li>
@@ -941,6 +949,14 @@ const HELP_ES = `<h2 id="helpT">Cómo funciona Dropz y para qué sirve</h2>
 <li><b>El ayudante no guarda el token:</b> si <code>npx surge token</code> funciona pero <b>Conseguir token gratis</b> falla, abre las DevTools del navegador, pestaña Network, y mira la respuesta de <code>surge-token</code>. Su mensaje de error indica qué recibió el Worker de Dropz desde Surge.</li>
 <li>Puedes probar a publicar mientras esperas, pero las webs de Surge sin verificar pueden caducar a los 90 minutos.</li>
 </ul></details>
+<details><summary>¿Tu web dice «This domain is paused»?</summary>
+<p class="chk">Mensaje completo: <i>This domain is paused — needs to verify their email address before it can serve again.</i> Significa que la cuenta de Surge propietaria del dominio aún no ha verificado su email.</p>
+<ol>
+<li><b>Confirma qué cuenta tiene la sesión.</b> Ejecuta <code>npx surge whoami</code>. Usa <code>npx</code>: el comando <code>surge</code> a secas puede fallar en Windows si la instalación global no está en el PATH.<br><span class="chk">Comprobación: muestra una dirección de email. Esa es la que hay que verificar, y puede no ser la que esperabas.</span></li>
+<li><b>Verifica esa dirección.</b> Abre esa bandeja (también Gmail) y busca el email de verificación de Surge. Mira en Recibidos, Spam/Correo no deseado, Promociones y Todos, y pulsa el enlace.<br><span class="chk">Comprobación: el enlace abre una página de confirmación de Surge sin errores.</span></li>
+<li><b>Una verificación lo desbloquea todo.</b> Al verificar la cuenta se desbloquean todos los dominios que cuelgan de ella, no solo este. Luego prueba con una recarga forzada (<code>Ctrl+F5</code> en Windows/Linux, <code>Cmd+Mayús+R</code> en Mac) o en una ventana de incógnito.<br><span class="chk">Comprobación: carga tu página en lugar del aviso de pausa.</span></li>
+<li><b>¿Sigue en pausa o da 404?</b> Tras limpiar la caché, vuelve a publicar con <code>npx surge &lt;carpeta&gt; &lt;dominio&gt;.surge.sh</code>, o pulsa de nuevo <b>Surge.sh</b> en Dropz.<br><span class="chk">Comprobación: Surge o Dropz confirma la publicación y la URL abre en una ventana nueva.</span></li>
+</ol></details>
 <details><summary>¿Ya tienes cuenta de Surge? Recupera tu token</summary>
 <ul>
 <li><b>Doble factor, passkey o inicio con Google/GitHub:</b> ejecuta <code>npx surge login --browser</code> y aprueba en el navegador. Luego ejecuta <code>npx surge token</code> y pega el resultado en <b>Token de Surge</b>. Las cuentas con doble factor no pueden usar el formulario de email y contraseña de Dropz.</li>
