@@ -199,6 +199,12 @@ footer{text-align:center;color:#665a70;font-size:.85rem;padding:0 18px 28px}
 
 <div id="after" hidden>
   <p class="note" id="note"></p>
+  <div class="card" id="pvcard"><b>Preview</b>
+    <div class="seg"><button type="button" id="dm" aria-pressed="true">Mobile</button><button type="button" id="dd" aria-pressed="false">Desktop</button><button type="button" id="pvOpen">Open full page</button></div>
+    <p class="note" id="pvnote" style="margin:0 0 8px"></p>
+    <div id="pw"><iframe id="prev" title="Preview" sandbox="allow-scripts allow-popups"></iframe></div>
+  </div>
+
   <fieldset>
     <legend>Page details <small class="note">filled in for you, change anything</small></legend>
     <label for="title">Title</label><input id="title" maxlength="120">
@@ -215,12 +221,6 @@ footer{text-align:center;color:#665a70;font-size:.85rem;padding:0 18px 28px}
     <label for="links">Contact links (one per line: Label | url, mailto: or tel:)</label><textarea id="links" rows="3" placeholder="Email | mailto:me@site.com"></textarea>
     <details><summary>Custom HTML (goes at the bottom)</summary><textarea id="custom" rows="5" spellcheck="false"></textarea></details>
   </fieldset>
-
-  <div class="card" id="pvcard"><b>Preview</b>
-    <div class="seg"><button type="button" id="dm" aria-pressed="true">Mobile</button><button type="button" id="dd" aria-pressed="false">Desktop</button><button type="button" id="pvOpen">Open full page</button></div>
-    <p class="note" id="pvnote" style="margin:0 0 8px"></p>
-    <div id="pw"><iframe id="prev" title="Preview" sandbox="allow-scripts allow-popups"></iframe></div>
-  </div>
 
   <div class="card">
     <b>Publish with one click</b>
@@ -1012,7 +1012,7 @@ const I18N = [
   ["#content details summary", "t", "HTML personalizado (va al final)"],
   ["#pvcard > b", "t", "Vista previa"], ["#dm", "t", "Móvil"], ["#dd", "t", "Escritorio"], ["#pvOpen", "t", "Abrir página completa"],
   ["#prev", "i", "Vista previa"],
-  ["#pvcard + .card > b", "t", "Publica con un clic"], ["#bZip", "t", "Descargar ZIP"],
+  ["#pvcard ~ .card > b", "t", "Publica con un clic"], ["#bZip", "t", "Descargar ZIP"],
   ["#surgeBox summary", "t", "Cuenta de Surge"], ["label[for=stoken]", "t", "Token de Surge"],
   ["#stoken", "p", "Pega un token o consigue uno abajo"], ["label[for=semail]", "t", "Email"],
   ["label[for=spass]", "t", "Contraseña nueva de Surge (no la de tu email). Se envía una vez al Worker y no se guarda."],
