@@ -396,6 +396,82 @@ async function heicToJpeg(bytes) {
   return Array.isArray(r) ? r[0] : r;
 }
 
+/* ---------- PDF -> web content: headings, paragraphs, lists, links, and a picture of every page that has graphics ---------- */
+const PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/", PDFDATA = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/";
+let pdfLoad;
+function loadPdfJs() {
+  return pdfLoad ||= new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = PDFJS + "pdf.min.js"; sc.onload = () => { pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + "pdf.worker.min.js"; ok(); }; sc.onerror = () => { pdfLoad = null; no(new Error("load")); }; document.head.appendChild(sc); });
+}
+async function readPdf(it) {
+  await loadPdfJs();
+  const task = pdfjsLib.getDocument({ data: it.bytes.slice(), isEvalSupported: false, cMapUrl: PDFDATA + "cmaps/", cMapPacked: true, standardFontDataUrl: PDFDATA + "standard_fonts/" });
+  const pdf = await task.promise, pages = [], shots = [], weight = {};
+  try {
+    for (let n = 1; n <= pdf.numPages; n++) {
+      say(TT(`Reading PDF page ${n} of ${pdf.numPages}…`, `Leyendo la página ${n} de ${pdf.numPages} del PDF…`));
+      const pg = await pdf.getPage(n), lines = []; let cur = null;
+      for (const i of (await pg.getTextContent()).items) {
+        if (i.str === undefined) continue;
+        const size = Math.hypot(i.transform[2], i.transform[3]), x = i.transform[4], y = i.transform[5];
+        if (i.str.trim()) {
+          if (!cur || Math.abs(y - cur.y) > cur.size * .5) lines.push(cur = { t: "", x, y, size, end: x });
+          else if (x - cur.end > size * .2) cur.t += " ";
+          cur.t += i.str; cur.end = x + i.width; cur.size = Math.max(cur.size, size);
+        } else if (cur) cur.t += " ";
+        if (i.hasEOL) cur = null;
+      }
+      lines.forEach(l => { l.t = l.t.replace(/\s+/g, " ").trim(); const k = Math.round(l.size); weight[k] = (weight[k] || 0) + l.t.length; });
+      const links = (await pg.getAnnotations()).map(a => a.url).filter(Boolean);
+      const ops = (await pg.getOperatorList()).fnArray, O = pdfjsLib.OPS;
+      const graphics = ops.some(f => f === O.paintImageXObject || f === O.paintInlineImageXObject || f === O.paintImageMaskXObject || f === O.paintJpegXObject) || ops.filter(f => f === O.constructPath).length > 25;
+      let img = "";
+      if (graphics || lines.reduce((a, l) => a + l.t.length, 0) < 40) { /* pictures, charts, tables or a scan: keep the page as it looks */
+        const v1 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: Math.min(2, 1200 / v1.width) }), cv = document.createElement("canvas");
+        cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+        await pg.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise;
+        const blob = await new Promise(r => cv.toBlob(r, "image/jpeg", .72));
+        let k = 1; const stem = it.path.replace(/\.pdf$/i, "");
+        do img = `${stem}-page-${n}${k > 1 ? "-" + k : ""}.jpg`, k++; while (files.some(f => f.path === img));
+        shots.push({ path: img, mime: "image/jpeg", bytes: new Uint8Array(await blob.arrayBuffer()), of: it.path });
+        cv.width = 0;
+      }
+      pages.push({ n, lines, links, img });
+    }
+  } finally { task.destroy(); }
+  const body = +Object.keys(weight).sort((a, b) => weight[b] - weight[a])[0] || 11, doc = [];
+  for (const p of pages) {
+    let b = null, prev = null;
+    for (const l of p.lines) {
+      if (!l.t) continue;
+      const k = l.size > body * 1.6 ? "h1" : l.size > body * 1.15 && l.t.length < 140 ? "h2" : "p";
+      const bullet = l.t.match(/^(?:[•▪◦‣●■]\s*|[-–*]\s+)(.+)$/);
+      const gap = prev ? prev.y - l.y : 0, fresh = !b || bullet || /^\d+[.)]\s/.test(l.t) || gap < 0 || gap > l.size * 1.7 || Math.abs(l.size - prev.size) > 1;
+      if (bullet) doc.push(b = { k: "li", t: bullet[1] });
+      else if (!fresh) b.t = /\p{L}-$/u.test(b.t) && /^\p{Ll}/u.test(l.t) ? b.t.slice(0, -1) + l.t : b.t + " " + l.t;
+      else doc.push(b = { k, t: l.t });
+      prev = l;
+    }
+    if (p.img) doc.push({ k: "img", t: p.img, n: p.n });
+    [...new Set(p.links)].forEach(u => doc.push({ k: "a", t: u }));
+  }
+  shots.forEach(add); it.doc = doc;
+  const head = doc.find(x => x.k === "h1") || doc.find(x => x.k === "h2");
+  if (head && !textTitle) textTitle = it.title = head.t.slice(0, 120);
+  const para = doc.find(x => x.k === "p" && x.t.length > 40);
+  if (para && !textDesc) textDesc = shortDesc(para.t);
+}
+function docHtml(f, s, title) {
+  let h = "", list = false;
+  for (const b of f.doc) {
+    if (b.k === "li") { h += (list ? "" : "<ul>") + `<li>${esc(b.t)}</li>`; list = true; continue; }
+    if (list) { h += "</ul>"; list = false; }
+    if (b.k === "img") { const i = files.find(x => x.path === b.t); if (i) h += `<figure><img loading="lazy" src="${s(i)}" alt="${TT("Page", "Página")} ${b.n}"></figure>`; }
+    else if (b.k === "a") { if (/^(https?:|mailto:|tel:)/i.test(b.t)) h += `<p><a href="${esc(b.t)}" target="_blank" rel="noopener">${esc(b.t)}</a></p>`; }
+    else if (b.t !== title) { const tag = b.k === "h1" ? "h2" : b.k === "h2" ? "h3" : "p"; h += `<${tag}>${esc(b.t)}</${tag}>`; }
+  }
+  return `<section class="services doc">${h}${list ? "</ul>" : ""}<p><a class="dl" href="${s(f)}" download="${esc(f.path.split("/").pop())}">${TT("Download the PDF", "Descargar el PDF")}</a></p></section>`;
+}
+
 /* ---------- adding files (files, folders, ZIPs) ---------- */
 async function walk(entry, out, pre = "") {
   if (entry.isFile) await new Promise(r => entry.file(f => { out.push([pre + f.name, f]); r(); }, r));
@@ -469,13 +545,16 @@ async function addFiles(pairs) {
       } catch {}
     }
     add(it);
+    if (!ownSite && e === "pdf") {
+      try { await readPdf(it); read++; } catch (err) { console.error(err); bad.push(it.path.split("/").pop()); }
+    }
   }
   await afterChange(true);
-  if (bad.length) say(TT("Skipped (HEIC could not be converted here): ", "Omitidas (no se pudo convertir HEIC aquí): ") + esc(bad.join(", ")), 1);
+  if (bad.length) say(TT("Skipped (could not be converted here): ", "Sin convertir (no se pudo aquí): ") + esc(bad.join(", ")), 1);
   else if (promoted) say(TT(`${esc(promoted)} is your page: it is published exactly as it is, saved as index.html.`, `${esc(promoted)} es tu página: se publica tal cual, guardada como index.html.`));
   else if (read || conv || shr) say(LG() === "es"
-      ? [read ? `Leído${read === 1 ? "" : "s"} ${read} archivo${read === 1 ? "" : "s"} de texto en los campos.` : "", conv ? `Convertida${conv === 1 ? "" : "s"} ${conv} foto${conv === 1 ? "" : "s"} HEIC a JPEG.` : "", shr ? `Reducida${shr === 1 ? "" : "s"} ${shr} foto${shr === 1 ? "" : "s"} grande${shr === 1 ? "" : "s"}.` : "", "Revisa todos los campos antes de publicar."].filter(Boolean).join(" ")
-      : [read ? `Read ${read} text file${read === 1 ? "" : "s"} into the fields.` : "", conv ? `Converted ${conv} HEIC photo${conv === 1 ? "" : "s"} to JPEG.` : "", shr ? `Shrank ${shr} large photo${shr === 1 ? "" : "s"}.` : "", "Check every field before publishing."].filter(Boolean).join(" "));
+      ? [read ? `Leído${read === 1 ? "" : "s"} ${read} archivo${read === 1 ? "" : "s"} de texto o PDF.` : "", conv ? `Convertida${conv === 1 ? "" : "s"} ${conv} foto${conv === 1 ? "" : "s"} HEIC a JPEG.` : "", shr ? `Reducida${shr === 1 ? "" : "s"} ${shr} foto${shr === 1 ? "" : "s"} grande${shr === 1 ? "" : "s"}.` : "", "Revisa todos los campos antes de publicar."].filter(Boolean).join(" ")
+      : [read ? `Read ${read} text or PDF file${read === 1 ? "" : "s"}.` : "", conv ? `Converted ${conv} HEIC photo${conv === 1 ? "" : "s"} to JPEG.` : "", shr ? `Shrank ${shr} large photo${shr === 1 ? "" : "s"}.` : "", "Check every field before publishing."].filter(Boolean).join(" "));
   else say("");
 }
 /* The preview iframe is sandboxed without allow-same-origin (so dropped scripts cannot reach your tokens), and Chrome refuses blob: URLs from the parent there. data: URLs work. */
@@ -539,7 +618,7 @@ async function autofill() {
   setF("title", title || TT("My page", "Mi página")); setF("desc", desc);
   if (!touched.slug) $("slug").value = slugify($("title").value) || TT("my-page", "mi-pagina");
   if (coverIdx < 0 || !files[coverIdx]) {
-    const imgs = files.map((f, i) => [f, i]).filter(([f]) => f.kind === "image");
+    const imgs = files.map((f, i) => [f, i]).filter(([f]) => f.kind === "image" && !f.of);
     coverIdx = (imgs.find(([f]) => /cover|hero|banner|logo/i.test(f.path)) || imgs[0] || [0, -1])[1];
   }
   if (!touched.color && files[coverIdx]) { const c = await avgColor(files[coverIdx]); if (c) $("color").value = c; }
@@ -562,7 +641,12 @@ function renderList() {
 $("list").onclick = e => {
   const c = e.target.dataset.c, x = e.target.dataset.x;
   if (c !== undefined) { coverIdx = +c; afterChange(false); }
-  if (x !== undefined) { URL.revokeObjectURL(files[+x].url); files.splice(+x, 1); if (coverIdx === +x) coverIdx = -1; else if (coverIdx > +x) coverIdx--; afterChange(true); }
+  if (x !== undefined) {
+    const gone = files[+x], cover = files[coverIdx];
+    files = files.filter(f => { const out = f === gone || (gone.kind === "pdf" && f.of === gone.path); if (out) URL.revokeObjectURL(f.url); return !out; });
+    coverIdx = files.indexOf(cover); if (gone.title && textTitle === gone.title) textTitle = "";
+    afterChange(true);
+  }
 };
 async function afterChange(fill) {
   $("after").hidden = !(files.length || hasContent());
@@ -879,12 +963,12 @@ function page(u, base) {
   }).join("");
   const css = by("code").filter(f => ext(f.path) === "css"), js = by("code").filter(f => ext(f.path) !== "css");
   const hero = cover && cover.kind === "image" ? `<img class="hero" src="${s(cover)}" alt="${title}">` : "";
-  const rest = by("image").filter(f => f !== cover);
+  const rest = by("image").filter(f => f !== cover && !f.of);
   const gallery = rest.length ? `<section class="photos"><h2>${TT("Gallery", "Galería")}</h2><div class="gallery">${rest.map(f => `<img loading="lazy" src="${s(f)}" alt="${esc(clean(f.path.split("/").pop()))}">`).join("")}</div></section>` : "";
   const vids = by("video").length ? `<section class="photos videos"><div class="vgrid">${by("video").map(f => `<figure><video controls preload="metadata" playsinline src="${s(f)}"></video></figure>`).join("")}</div></section>` : "";
   const fl = [
     ...by("audio").map(f => `<audio controls preload="metadata" src="${s(f)}"></audio>`),
-    ...by("pdf").map(f => `<iframe title="${esc(f.path)}" src="${s(f)}"></iframe><a class="dl" href="${s(f)}">${TT("Open ", "Abrir ")}${esc(f.path.split("/").pop())}</a>`),
+    ...by("pdf").filter(f => !f.doc).map(f => `<iframe title="${esc(f.path)}" src="${s(f)}"></iframe><a class="dl" href="${s(f)}">${TT("Open ", "Abrir ")}${esc(f.path.split("/").pop())}</a>`),
     ...by("other").map(f => `<a class="dl" href="${s(f)}" download>${esc(f.path.split("/").pop())}</a>`)
   ].join("");
   const body = `<header><div><h1>${title}</h1>${rawDesc ? `<p class="lead">${desc}</p>` : ""}</div></header>${hero}
@@ -892,6 +976,7 @@ ${btns ? `<nav class="actions">${btns}</nav>` : ""}
 ${bio ? `<section class="services bio">${esc(bio).split(/\n{2,}/).map(p => `<p>${p.trim().replace(/\n/g, "<br>")}</p>`).join("")}</section>` : ""}
 ${svc.length ? `<section class="services"><h2>${TT("Services", "Servicios")}</h2><ul>${svc.map(x => `<li>${esc(x)}</li>`).join("")}</ul></section>` : ""}
 ${hrs.length ? `<section class="services hours"><h2>${TT("Hours &amp; notes", "Horario y notas")}</h2><p>${hrs.map(esc).join("<br>")}</p></section>` : ""}
+${by("pdf").filter(f => f.doc).map(f => docHtml(f, s, rawTitle)).join("")}
 ${gallery}${vids}${fl ? `<section class="photos files">${fl}</section>` : ""}`;
   const og = base ? `<meta property="og:title" content="${title}"><meta property="og:description" content="${desc}">` +
     (cover && cover.kind === "image" ? `<meta property="og:image" content="${esc(base + "/" + cover.out)}"><meta name="twitter:card" content="summary_large_image">` : "") : "";
@@ -902,7 +987,8 @@ ${gallery}${vids}${fl ? `<section class="photos files">${fl}</section>` : ""}`;
 video{display:block;width:100%;background:#000;object-fit:contain}.vgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}.vgrid figure{margin:0}.vgrid video{aspect-ratio:16/9;border-radius:12px}
 audio{display:block;width:100%;margin:16px 0}iframe{display:block;width:100%;height:70vh;border:0;border-radius:12px;background:#f4f2f8;margin:16px 0}.dl{display:block;padding:12px 14px;margin:8px 0;background:#ffffffb3;color:#241a29;border-left:4px solid ${a};border-radius:10px;text-decoration:none;font-weight:600;overflow-wrap:anywhere}
 .foot{text-align:center;font-size:.8rem;padding:24px 16px;opacity:.8}.foot .made{margin:12px 0 0;font-weight:700}
-${themeCss(a, fg)}</style>${css.map(f => `<link rel="stylesheet" href="${s(f)}">`).join("")}</head><body><main>${body}
+${themeCss(a, fg)}
+.doc{text-align:left}.doc h2,.doc h3{line-height:1.25;margin:1.4em 0 .5em}.doc ul{display:block;columns:auto;list-style:disc;padding-left:22px}.doc li{display:list-item;font-size:1rem;font-weight:400;line-height:1.5;margin:0;padding:4px 0;border:0;background:none;box-shadow:none;border-radius:0}.doc li::before{content:none}.doc figure{margin:20px 0}.doc img{height:auto;border-radius:10px;border:1px solid #0002}</style>${css.map(f => `<link rel="stylesheet" href="${s(f)}">`).join("")}</head><body><main>${body}
 <footer class="foot">© ${title}<p class="made">${TT("Created by", "Creado por")} <a href="https://easylandx.github.io/" target="_blank" rel="noopener">EasyLandX</a></p></footer></main>${js.map(f => `<script defer src="${s(f)}"><\/script>`).join("")}</body></html>`;
 }
 /* theme buttons, random theme and accent swatches */
@@ -1029,7 +1115,7 @@ const idb = () => new Promise((ok, no) => { const r = indexedDB.open("dropz", 1)
 const idbPut = async v => { const db = await idb(); return new Promise((ok, no) => { const t = db.transaction("d", "readwrite"); t.objectStore("d").put(v, "draft"); t.oncomplete = ok; t.onerror = () => no(t.error); }); };
 const idbGet = async () => { const db = await idb(); return new Promise(ok => { const q = db.transaction("d").objectStore("d").get("draft"); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); }); };
 const idbDel = async () => { const db = await idb(); db.transaction("d", "readwrite").objectStore("d").delete("draft"); };
-const saveDraft = () => idbPut({ f: Object.fromEntries(["title", "desc", "slug", "color", ...CONTENT].map(k => [k, $(k).value])), tt: textTitle, td: textDesc, tp: tpl, touched, coverIdx, files: files.map(({ path, mime, bytes }) => ({ path, mime, bytes })) });
+const saveDraft = () => idbPut({ f: Object.fromEntries(["title", "desc", "slug", "color", ...CONTENT].map(k => [k, $(k).value])), tt: textTitle, td: textDesc, tp: tpl, touched, coverIdx, files: files.map(({ path, mime, bytes, doc, of, title }) => ({ path, mime, bytes, doc, of, title })) });
 /* autosave: about a second after the last edit, the draft is kept on this device */
 function queueSave() {
   if (draftPending) return;
