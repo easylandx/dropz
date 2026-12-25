@@ -683,7 +683,28 @@ let pageH = 0;
 const pinVh = html => html.replace(/<style[^>]*>[\s\S]*?<\/style>|style="[^"]*"/gi, c => c.replace(/(\d*\.?\d+)[sld]?vh\b/g, (_, n) => Math.round(n * devH / 100) + "px"));
 /* the sandboxed preview reports its own height once everything has loaded */
 const HEIGHTJS = `<script>addEventListener("load",()=>parent.postMessage({dzh:Math.ceil(Math.max(document.documentElement.getBoundingClientRect().height,document.body.scrollHeight))},"*"))<\/script>`;
-const showPreview = html => { $("prev").srcdoc = pinVh(html) + HEIGHTJS; };
+/* "reveal on scroll" pages: treat everything as already scrolled into view */
+const REVEALJS = `window.IntersectionObserver=class{constructor(c){this.c=c}observe(t){setTimeout(()=>this.c([{target:t,isIntersecting:true,intersectionRatio:1,boundingClientRect:t.getBoundingClientRect(),intersectionRect:t.getBoundingClientRect(),time:performance.now()}],this))}unobserve(){}disconnect(){}takeRecords(){return[]}}`;
+/* finish every fade at once; "animation:none" would leave faded-in content invisible */
+const STILL = "<style>*,*::before,*::after{animation-duration:1ms!important;animation-delay:0s!important;animation-iteration-count:1!important;animation-timeline:auto!important;transition:none!important}</style>";
+/* runs inside the sandbox after the page's own scripts, then hands back the finished page */
+const SNAPJS = `<script>addEventListener("load",()=>setTimeout(()=>{dispatchEvent(new Event("resize"));dispatchEvent(new Event("scroll"));setTimeout(()=>{const c=document.documentElement.cloneNode(true),live=document.querySelectorAll("canvas");c.querySelectorAll("canvas").forEach((x,i)=>{try{const m=document.createElement("img");m.src=live[i].toDataURL();m.className=x.className;m.id=x.id;m.style.cssText=x.style.cssText;m.width=live[i].clientWidth;m.height=live[i].clientHeight;x.replaceWith(m)}catch(e){}});c.querySelectorAll("script,noscript").forEach(x=>x.remove());parent.postMessage({dzsnap:"<!doctype html>"+c.outerHTML},"*")},700)},900))<\/script>`;
+let lastDoc = "";
+const headPut = (html, tag) => { const m = html.match(/<head(?=[\s>])[^>]*>/i) || html.match(/<html(?=[\s>])[^>]*>/i) || html.match(/<!doctype[^>]*>/i); const at = m ? m.index + m[0].length : 0; return html.slice(0, at) + tag + html.slice(at); };
+const showPreview = html => { lastDoc = inHead(pinVh(html), REVEALJS); $("prev").srcdoc = lastDoc + HEIGHTJS; };
+function snapshot() {
+  return new Promise(done => {
+    const fr = document.createElement("iframe");
+    fr.setAttribute("sandbox", "allow-scripts"); fr.setAttribute("aria-hidden", "true"); fr.tabIndex = -1;
+    /* on screen but invisible: browsers pause off-screen frames */
+    fr.style.cssText = `position:fixed;left:0;top:0;border:0;opacity:0;pointer-events:none;z-index:-1;width:${devW}px;height:${pageH || devH}px`;
+    const end = html => { removeEventListener("message", got); clearTimeout(t); fr.remove(); done(html); };
+    const got = e => { if (e.source === fr.contentWindow && e.data && e.data.dzsnap) end(e.data.dzsnap); };
+    const t = setTimeout(() => end(lastDoc), 9000);
+    addEventListener("message", got);
+    fr.srcdoc = headPut(lastDoc.replace(/loading=["']?lazy["']?/g, ""), STILL) + SNAPJS; document.body.append(fr);
+  });
+}
 addEventListener("message", e => { if (e.source === $("prev").contentWindow && e.data && e.data.dzh > 0) { pageH = e.data.dzh; fit(); } });
 function fit() {
   const pw = $("pw"), fr = $("prev"); if (!pw.clientWidth) return; /* card still hidden: refit when it appears */
@@ -1104,8 +1125,9 @@ async function fullShot() {
   fr.setAttribute("sandbox", "allow-same-origin"); fr.setAttribute("aria-hidden", "true"); fr.tabIndex = -1;
   fr.style.cssText = `position:fixed;left:-10000px;top:0;border:0;width:${w}px;height:${base}px`;
   try {
+    const ready = await snapshot();
     const loaded = new Promise(r => fr.onload = r);
-    fr.srcdoc = pinVh(lastHtml); document.body.append(fr); await loaded;
+    fr.srcdoc = headPut(ready, STILL); document.body.append(fr); await loaded;
     const d = fr.contentDocument;
     await Promise.all([...d.images].map(im => im.decode().catch(() => {})));
     const h = Math.ceil(Math.max(d.documentElement.getBoundingClientRect().height, d.body.scrollHeight)) || base; fr.style.height = h + "px";
@@ -1117,11 +1139,8 @@ async function fullShot() {
 }
 async function makeShot() {
   const run = shotRun;
-  let done = false;
   const use = blob => { if (run !== shotRun || !blob) return; shot = blob; busyShot(false); if (phone()) showSaved(); };
-  const slow = setTimeout(async () => { const b = await cardShot(); if (!done) use(b); }, 4000);
-  try { const b = await fullShot(); done = true; if (!b) throw 0; use(b); } catch { use(await cardShot()); }
-  clearTimeout(slow);
+  try { const b = await fullShot(); if (!b) throw 0; use(b); } catch { use(await cardShot()); }
 }
 const phone = () => matchMedia("(pointer:coarse)").matches;
 const imageFile = () => shot && new File([shot], "dropz-preview.png", { type: "image/png" });
