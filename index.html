@@ -1122,8 +1122,8 @@ function renderLinks() {
 $("shLinks").onchange = e => { const k = e.target.dataset.host; e.target.checked ? offLinks.delete(k) : offLinks.add(k); };
 let shot = null, shotTimer, shotRun = 0;
 const SOCIAL = { x: "shareX", fb: "shareFb", ig: "shareIg", in: "shareIn", wa: "sendWa" };
-/* only "Save image" waits for the picture; the social buttons send the text and link straight away */
-const busyShot = on => $("saveImg").classList.toggle("busy", on);
+/* "Save image" waits for the picture, and so do X and WhatsApp on computers, where it is copied for pasting */
+const busyShot = on => ["saveImg", ...(isPhone() ? [] : ["shareX", "sendWa"])].forEach(id => $(id).classList.toggle("busy", on));
 function queueShot() { shot = null; shotRun++; busyShot(true); clearTimeout(shotTimer); shotTimer = setTimeout(makeShot, 900); }
 function cardShot() {
   const c = document.createElement("canvas"); c.width = 1080; c.height = 1350;
@@ -1159,6 +1159,8 @@ const isPhone = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (
 const imageFile = () => shot && new File([shot], "dropz-preview.png", { type: "image/png" });
 function saveShot(file) { const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
 const SHMSG = {
+  imgPaste: ["Image copied: press Ctrl+V (⌘V on Mac) to paste it into your message.", "Imagen copiada: pulsa Ctrl+V (⌘V en Mac) para pegarla en tu mensaje."],
+  imgSaved: ["Your browser could not copy the image, so it was downloaded: attach it to your message.", "Tu navegador no pudo copiar la imagen, así que se ha descargado: adjúntala a tu mensaje."],
   wait: ["Preparing the image… tap the button again in a moment.", "Preparando la imagen… pulsa el botón otra vez en un momento."],
   paste: ["Message with your link copied: paste it into your post.", "Mensaje con tu enlace copiado: pégalo en tu publicación."],
   igDesk: ["Message with your link copied and image downloaded: add both to your post.", "Mensaje con tu enlace copiado e imagen descargada: añade ambos a tu publicación."],
@@ -1175,6 +1177,7 @@ function postData() {
   return { url: links[links.length - 1], full };
 }
 const openTab = href => window.open(href, "_blank", "noopener");
+const copyImage = file => { try { return navigator.clipboard.write([new ClipboardItem({ "image/png": file })]); } catch (e) { return Promise.reject(e); } };
 function shareTo(site) {
   const { url, full } = postData(), text = encodeURIComponent(full), u = encodeURIComponent(url);
   const say = k => { $("shMsg").textContent = k ? tell(k) : ""; };
@@ -1183,9 +1186,21 @@ function shareTo(site) {
     try { navigator.clipboard.writeText(full).then(() => say(k), manual); } catch { manual(); }
   };
   say("");
-  /* WhatsApp: phones straight to the app, computers straight to WhatsApp Web */
-  if (site === "wa") return isPhone() ? void (location.href = "whatsapp://send?text=" + text) : void openTab("https://web.whatsapp.com/send?text=" + text);
-  if (site === "x") return void openTab("https://x.com/intent/post?text=" + text);
+  /* X and WhatsApp: message and link are pre-filled, the picture goes to the clipboard.
+     WhatsApp opens the app on phones and WhatsApp Web on computers. */
+  if (site === "wa" || site === "x") {
+    const file = imageFile(), pc = !isPhone();
+    const go = () => {
+      if (site === "x") openTab("https://x.com/intent/post?text=" + text);
+      else if (pc) openTab("https://web.whatsapp.com/send?text=" + text);
+      else location.href = "whatsapp://send?text=" + text;
+    };
+    if (!file) return pc ? say("wait") : go();
+    const copied = copyImage(file).then(() => say("imgPaste"), () => { if (pc) { saveShot(file); say("imgSaved"); } });
+    /* the copy must finish before the new tab takes the focus; Safari only opens tabs right on the tap */
+    if (/^((?!chrome|chromium|crios|fxios|android).)*safari/i.test(navigator.userAgent)) go(); else copied.finally(go);
+    return;
+  }
   /* Facebook and LinkedIn take only the link from another page, so the whole message is copied too */
   if (site === "fb") { copyThen("paste"); return void openTab("https://www.facebook.com/sharer/sharer.php?u=" + u); }
   if (site === "in") { copyThen("paste"); return void openTab("https://www.linkedin.com/sharing/share-offsite/?url=" + u); }
