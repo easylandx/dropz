@@ -42,6 +42,7 @@
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas-pro@2.6.6/dist/html2canvas-pro.min.js" defer></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f5f1ff;color:#2b2130;font:16px/1.5 system-ui,sans-serif}
@@ -133,6 +134,18 @@ header>div,.wrap{max-width:1180px}
 #pw{overflow:hidden;width:100%}#prev{display:block;max-width:none;transform-origin:top left;transition:none}
 #content details textarea{margin-top:6px}
 footer{text-align:center;color:#665a70;font-size:.85rem;padding:0 18px 28px}
+/* Social buttons. Icons: Font Awesome Free 6.7.2 brands (fontawesome.com), CC BY 4.0 */
+.socrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.socrow button.soc{display:grid;place-items:center;width:42px;height:42px;padding:0;border:0;border-radius:50%;box-shadow:0 2px 6px #0003}
+.socrow button.soc::before{content:"";width:22px;height:22px;background:#fff;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+.socrow .busy{opacity:.45}.socrow button.armed{outline:3px solid #ffb300;outline-offset:2px}
+.socrow button#shareX{background:#000;--i:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48IS0tISBGb250IEF3ZXNvbWUgRnJlZSA2LjcuMiBieSBAZm9udGF3ZXNvbWUgLSBodHRwczovL2ZvbnRhd2Vzb21lLmNvbSBMaWNlbnNlIC0gaHR0cHM6Ly9mb250YXdlc29tZS5jb20vbGljZW5zZS9mcmVlIChJY29uczogQ0MgQlkgNC4wLCBGb250czogU0lMIE9GTCAxLjEsIENvZGU6IE1JVCBMaWNlbnNlKSBDb3B5cmlnaHQgMjAyNCBGb250aWNvbnMsIEluYy4gLS0+PHBhdGggZD0iTTM4OS4yIDQ4aDcwLjZMMzA1LjYgMjI0LjIgNDg3IDQ2NEgzNDVMMjMzLjcgMzE4LjYgMTA2LjUgNDY0SDM1LjhMMjAwLjcgMjc1LjUgMjYuOCA0OEgxNzIuNEwyNzIuOSAxODAuOSAzODkuMiA0OHpNMzY0LjQgNDIxLjhoMzkuMUwxNTEuMSA4OGgtNDJMMzY0LjQgNDIxLjh6Ii8+PC9zdmc+)}
+.socrow button#shareFb{background:#1877f2;--i:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMjAgNTEyIj48IS0tISBGb250IEF3ZXNvbWUgRnJlZSA2LjcuMiBieSBAZm9udGF3ZXNvbWUgLSBodHRwczovL2ZvbnRhd2Vzb21lLmNvbSBMaWNlbnNlIC0gaHR0cHM6Ly9mb250YXdlc29tZS5jb20vbGljZW5zZS9mcmVlIChJY29uczogQ0MgQlkgNC4wLCBGb250czogU0lMIE9GTCAxLjEsIENvZGU6IE1JVCBMaWNlbnNlKSBDb3B5cmlnaHQgMjAyNCBGb250aWNvbnMsIEluYy4gLS0+PHBhdGggZD0iTTgwIDI5OS4zVjUxMkgxOTZWMjk5LjNoODYuNWwxOC05Ny44SDE5NlYxNjYuOWMwLTUxLjcgMjAuMy03MS41IDcyLjctNzEuNWMxNi4zIDAgMjkuNCAuNCAzNyAxLjJWNy45QzI5MS40IDQgMjU2LjQgMCAyMzYuMiAwQzEyOS4zIDAgODAgNTAuNSA4MCAxNTkuNHY0Mi4xSDE0djk3LjhIODB6Ii8+PC9zdmc+)}
+.socrow button#shareIg{background:radial-gradient(circle at 30% 107%,#fdf497 0,#fd5949 45%,#d6249f 60%,#285aeb 90%);--i:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0NDggNTEyIj48IS0tISBGb250IEF3ZXNvbWUgRnJlZSA2LjcuMiBieSBAZm9udGF3ZXNvbWUgLSBodHRwczovL2ZvbnRhd2Vzb21lLmNvbSBMaWNlbnNlIC0gaHR0cHM6Ly9mb250YXdlc29tZS5jb20vbGljZW5zZS9mcmVlIChJY29uczogQ0MgQlkgNC4wLCBGb250czogU0lMIE9GTCAxLjEsIENvZGU6IE1JVCBMaWNlbnNlKSBDb3B5cmlnaHQgMjAyNCBGb250aWNvbnMsIEluYy4gLS0+PHBhdGggZD0iTTIyNC4xIDE0MWMtNjMuNiAwLTExNC45IDUxLjMtMTE0LjkgMTE0LjlzNTEuMyAxMTQuOSAxMTQuOSAxMTQuOVMzMzkgMzE5LjUgMzM5IDI1NS45IDI4Ny43IDE0MSAyMjQuMSAxNDF6bTAgMTg5LjZjLTQxLjEgMC03NC43LTMzLjUtNzQuNy03NC43czMzLjUtNzQuNyA3NC43LTc0LjcgNzQuNyAzMy41IDc0LjcgNzQuNy0zMy42IDc0LjctNzQuNyA3NC43em0xNDYuNC0xOTQuM2MwIDE0LjktMTIgMjYuOC0yNi44IDI2LjgtMTQuOSAwLTI2LjgtMTItMjYuOC0yNi44czEyLTI2LjggMjYuOC0yNi44IDI2LjggMTIgMjYuOCAyNi44em03Ni4xIDI3LjJjLTEuNy0zNS45LTkuOS02Ny43LTM2LjItOTMuOS0yNi4yLTI2LjItNTgtMzQuNC05My45LTM2LjItMzctMi4xLTE0Ny45LTIuMS0xODQuOSAwLTM1LjggMS43LTY3LjYgOS45LTkzLjkgMzYuMXMtMzQuNCA1OC0zNi4yIDkzLjljLTIuMSAzNy0yLjEgMTQ3LjkgMCAxODQuOSAxLjcgMzUuOSA5LjkgNjcuNyAzNi4yIDkzLjlzNTggMzQuNCA5My45IDM2LjJjMzcgMi4xIDE0Ny45IDIuMSAxODQuOSAwIDM1LjktMS43IDY3LjctOS45IDkzLjktMzYuMiAyNi4yLTI2LjIgMzQuNC01OCAzNi4yLTkzLjkgMi4xLTM3IDIuMS0xNDcuOCAwLTE4NC44ek0zOTguOCAzODhjLTcuOCAxOS42LTIyLjkgMzQuNy00Mi42IDQyLjYtMjkuNSAxMS43LTk5LjUgOS0xMzIuMSA5cy0xMDIuNyAyLjYtMTMyLjEtOWMtMTkuNi03LjgtMzQuNy0yMi45LTQyLjYtNDIuNi0xMS43LTI5LjUtOS05OS41LTktMTMyLjFzLTIuNi0xMDIuNyA5LTEzMi4xYzcuOC0xOS42IDIyLjktMzQuNyA0Mi42LTQyLjYgMjkuNS0xMS43IDk5LjUtOSAxMzIuMS05czEwMi43LTIuNiAxMzIuMSA5YzE5LjYgNy44IDM0LjcgMjIuOSA0Mi42IDQyLjYgMTEuNyAyOS41IDkgOTkuNSA5IDEzMi4xczIuNyAxMDIuNy05IDEzMi4xeiIvPjwvc3ZnPg==)}
+.socrow button#shareIn{background:#0a66c2;--i:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0NDggNTEyIj48IS0tISBGb250IEF3ZXNvbWUgRnJlZSA2LjcuMiBieSBAZm9udGF3ZXNvbWUgLSBodHRwczovL2ZvbnRhd2Vzb21lLmNvbSBMaWNlbnNlIC0gaHR0cHM6Ly9mb250YXdlc29tZS5jb20vbGljZW5zZS9mcmVlIChJY29uczogQ0MgQlkgNC4wLCBGb250czogU0lMIE9GTCAxLjEsIENvZGU6IE1JVCBMaWNlbnNlKSBDb3B5cmlnaHQgMjAyNCBGb250aWNvbnMsIEluYy4gLS0+PHBhdGggZD0iTTEwMC4yOCA0NDhINy40VjE0OC45aDkyLjg4ek01My43OSAxMDguMUMyNC4wOSAxMDguMSAwIDgzLjUgMCA1My44YTUzLjc5IDUzLjc5IDAgMCAxIDEwNy41OCAwYzAgMjkuNy0yNC4xIDU0LjMtNTMuNzkgNTQuM3pNNDQ3LjkgNDQ4aC05Mi42OFYzMDIuNGMwLTM0LjctLjctNzkuMi00OC4yOS03OS4yLTQ4LjI5IDAtNTUuNjkgMzcuNy01NS42OSA3Ni43VjQ0OGgtOTIuNzhWMTQ4LjloODkuMDh2NDAuOGgxLjNjMTIuNC0yMy41IDQyLjY5LTQ4LjMgODcuODgtNDguMyA5NCAwIDExMS4yOCA2MS45IDExMS4yOCAxNDIuM1Y0NDh6Ii8+PC9zdmc+)}
+.socrow button#sendWa{background:#25d366;--i:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0NDggNTEyIj48IS0tISBGb250IEF3ZXNvbWUgRnJlZSA2LjcuMiBieSBAZm9udGF3ZXNvbWUgLSBodHRwczovL2ZvbnRhd2Vzb21lLmNvbSBMaWNlbnNlIC0gaHR0cHM6Ly9mb250YXdlc29tZS5jb20vbGljZW5zZS9mcmVlIChJY29uczogQ0MgQlkgNC4wLCBGb250czogU0lMIE9GTCAxLjEsIENvZGU6IE1JVCBMaWNlbnNlKSBDb3B5cmlnaHQgMjAyNCBGb250aWNvbnMsIEluYy4gLS0+PHBhdGggZD0iTTM4MC45IDk3LjFDMzM5IDU1LjEgMjgzLjIgMzIgMjIzLjkgMzJjLTEyMi40IDAtMjIyIDk5LjYtMjIyIDIyMiAwIDM5LjEgMTAuMiA3Ny4zIDI5LjYgMTExTDAgNDgwbDExNy43LTMwLjljMzIuNCAxNy43IDY4LjkgMjcgMTA2LjEgMjdoLjFjMTIyLjMgMCAyMjQuMS05OS42IDIyNC4xLTIyMiAwLTU5LjMtMjUuMi0xMTUtNjcuMS0xNTd6bS0xNTcgMzQxLjZjLTMzLjIgMC02NS43LTguOS05NC0yNS43bC02LjctNC02OS44IDE4LjNMNzIgMzU5LjJsLTQuNC03Yy0xOC41LTI5LjQtMjguMi02My4zLTI4LjItOTguMiAwLTEwMS43IDgyLjgtMTg0LjUgMTg0LjYtMTg0LjUgNDkuMyAwIDk1LjYgMTkuMiAxMzAuNCA1NC4xIDM0LjggMzQuOSA1Ni4yIDgxLjIgNTYuMSAxMzAuNSAwIDEwMS44LTg0LjkgMTg0LjYtMTg2LjYgMTg0LjZ6bTEwMS4yLTEzOC4yYy01LjUtMi44LTMyLjgtMTYuMi0zNy45LTE4LTUuMS0xLjktOC44LTIuOC0xMi41IDIuOC0zLjcgNS42LTE0LjMgMTgtMTcuNiAyMS44LTMuMiAzLjctNi41IDQuMi0xMiAxLjQtMzIuNi0xNi4zLTU0LTI5LjEtNzUuNS02Ni01LjctOS44IDUuNy05LjEgMTYuMy0zMC4zIDEuOC0zLjcuOS02LjktLjUtOS43LTEuNC0yLjgtMTIuNS0zMC4xLTE3LjEtNDEuMi00LjUtMTAuOC05LjEtOS4zLTEyLjUtOS41LTMuMi0uMi02LjktLjItMTAuNi0uMi0zLjcgMC05LjcgMS40LTE0LjggNi45LTUuMSA1LjYtMTkuNCAxOS0xOS40IDQ2LjMgMCAyNy4zIDE5LjkgNTMuNyAyMi42IDU3LjQgMi44IDMuNyAzOS4xIDU5LjcgOTQuOCA4My44IDM1LjIgMTUuMiA0OSAxNi41IDY2LjYgMTMuOSAxMC43LTEuNiAzMi44LTEzLjQgMzcuNC0yNi40IDQuNi0xMyA0LjYtMjQuMSAzLjItMjYuNC0xLjMtMi41LTUtMy45LTEwLjUtNi42eiIvPjwvc3ZnPg==)}
+#shLinks label{display:flex;gap:8px;align-items:flex-start;font-weight:400;margin:4px 0;overflow-wrap:anywhere;text-align:left}#shLinks input{width:auto;flex:none;margin-top:4px}
+#shMsg{overflow-wrap:anywhere;margin:6px 0}
 </style>
 </head>
 <body>
@@ -235,6 +248,9 @@ footer{text-align:center;color:#665a70;font-size:.85rem;padding:0 18px 28px}
   <div class="card" id="pvcard"><b>Preview</b>
     <div class="seg"><button type="button" id="dm" aria-pressed="true">Mobile</button><button type="button" id="dd" aria-pressed="false">Desktop</button><button type="button" id="pvOpen">Open full page</button></div>
     <p class="note" id="pvnote" style="margin:0 0 8px"></p>
+    <div class="socrow"><button type="button" id="saveImg">⬇ Save image</button><button type="button" id="shareX" class="soc" aria-label="Post on X" title="X"></button><button type="button" id="shareFb" class="soc" aria-label="Post on Facebook" title="Facebook"></button><button type="button" id="shareIg" class="soc" aria-label="Post on Instagram" title="Instagram"></button><button type="button" id="shareIn" class="soc" aria-label="Post on LinkedIn" title="LinkedIn"></button><button type="button" id="sendWa" class="soc" aria-label="Send on WhatsApp" title="WhatsApp"></button></div>
+    <div id="shLinks"></div>
+    <p class="note" id="shMsg" role="status"></p>
     <div id="pw"><iframe id="prev" title="Preview" sandbox="allow-scripts allow-popups"></iframe></div>
   </div>
 
@@ -675,6 +691,7 @@ if (window.ResizeObserver) new ResizeObserver(fit).observe($("pw")); /* starts i
 function preview() {
   queueSave();
   if (!files.length && !hasContent()) return;
+  queueShot(); renderLinks();
   if (own()) return ownPreview();
   outNames(); ownKey = ""; $("pvnote").textContent = "";
   lastHtml = page(f => dataOf(f), ""); $("prev").srcdoc = lastHtml;
@@ -1043,10 +1060,136 @@ $("mpL").onclick = e => {
 };
 $("mpClear").onclick = () => { if (confirm(TT("Clear the whole list of published pages from this browser?", "¿Vaciar de este navegador toda la lista de páginas publicadas?"))) { setPages([]); renderPages(); } };
 function live(url, extra = "") {
-  savePage(url);
+  savePage(url); saveLive(url);
   $("status").innerHTML = `<div class="live"><strong>${TT("Live!", "¡En línea!")}</strong><br>${link(url)}${extra ? "<br>" + extra : ""}<br><button type="button" id="copy" style="margin-top:8px">${TT("Copy link", "Copiar enlace")}</button></div>`;
   $("copy").onclick = e => navigator.clipboard.writeText(url).then(() => e.target.textContent = TT("Copied", "Copiado")).catch(() => {});
 }
+/* ---------- Share on social apps (same behaviour as Popit) ---------- */
+/* The picture is made ahead of time, so a tap can share it at once (browsers refuse after a delay). */
+const HOSTS = [["surge", "Surge", /\.surge\.sh/], ["vercel", "Vercel", /\.vercel\.app/], ["netlify", "Netlify", /\.netlify\.app/], ["github", "GitHub", /\.github\.io/]];
+const offLinks = new Set();
+const allLive = () => { try { return JSON.parse(store("localStorage", "dz_live") || "{}"); } catch { return {}; } };
+const liveLinks = () => { const m = allLive()[slugV()] || {}; return HOSTS.filter(h => m[h[0]]).map(h => [h[0], h[1], m[h[0]]]); };
+function saveLive(url) {
+  const h = HOSTS.find(x => x[2].test(url)); if (!h) return;
+  const all = allLive(), k = slugV(); all[k] = { ...all[k], [h[0]]: url }; offLinks.delete(h[0]);
+  store("localStorage", "dz_live", JSON.stringify(all)); renderLinks();
+}
+function renderLinks() {
+  $("saveImg").textContent = TT("⬇ Save image", "⬇ Guardar imagen");
+  $("shLinks").innerHTML = liveLinks().map(([k, n, u]) => `<label><input type="checkbox" data-host="${k}" ${offLinks.has(k) ? "" : "checked"}><span><b>${n}:</b> ${esc(u)}</span></label>`).join("");
+}
+$("shLinks").onchange = e => { const k = e.target.dataset.host; e.target.checked ? offLinks.delete(k) : offLinks.add(k); };
+let shot = null, shotTimer, shotRun = 0, savedKey = store("localStorage", "dz_saved") || "";
+const SOCIAL = { x: "shareX", fb: "shareFb", ig: "shareIg", in: "shareIn", wa: "sendWa" };
+const busyShot = on => [...Object.values(SOCIAL), "saveImg"].forEach(id => { $(id).classList.toggle("busy", on); if (on) $(id).classList.remove("armed"); });
+function queueShot() { shot = null; shotRun++; busyShot(true); clearTimeout(shotTimer); shotTimer = setTimeout(makeShot, 900); }
+function cardShot() {
+  const c = document.createElement("canvas"); c.width = 1080; c.height = 1350;
+  const x = c.getContext("2d"); x.fillStyle = $("color").value; x.fillRect(0, 0, 1080, 1350);
+  x.fillStyle = "#fff"; x.fillRect(60, 60, 960, 1230); x.fillStyle = "#1d1020"; x.textAlign = "center";
+  x.font = "800 72px system-ui, sans-serif"; x.fillText($("title").value.trim() || TT("My page", "Mi página"), 540, 650, 860);
+  x.font = "400 40px system-ui, sans-serif"; x.fillText($("desc").value.trim(), 540, 740, 860);
+  return new Promise(r => c.toBlob(r, "image/png"));
+}
+async function fullShot() {
+  const fr = document.createElement("iframe"), w = devW, base = devH;
+  fr.setAttribute("sandbox", "allow-same-origin"); fr.setAttribute("aria-hidden", "true"); fr.tabIndex = -1;
+  fr.style.cssText = `position:fixed;left:-10000px;top:0;border:0;width:${w}px;height:${base}px`;
+  try {
+    const loaded = new Promise(r => fr.onload = r);
+    fr.srcdoc = lastHtml; document.body.append(fr); await loaded;
+    const d = fr.contentDocument;
+    await Promise.all([...d.images].map(im => im.decode().catch(() => {})));
+    const h = Math.min(6000, Math.ceil(d.body.scrollHeight) || base); fr.style.height = h + "px";
+    const page = await html2canvas(d.documentElement, { width: w, height: h, windowWidth: w, windowHeight: h, scale: Math.min(1080 / w, 1350 / h), useCORS: true, logging: false, backgroundColor: "#ffffff" });
+    let c = page;
+    if (page.height > page.width * 1.25) { /* long page: whole, inside a 4:5 picture */
+      c = document.createElement("canvas"); c.width = 1080; c.height = 1350;
+      const x = c.getContext("2d"); x.fillStyle = "#f1e7ff"; x.fillRect(0, 0, 1080, 1350);
+      x.drawImage(page, (1080 - page.width) / 2, 0);
+    }
+    return await new Promise(r => c.toBlob(r, "image/png"));
+  } finally { fr.remove(); }
+}
+async function makeShot() {
+  const run = shotRun;
+  let done = false;
+  const use = blob => { if (run !== shotRun || !blob) return; shot = blob; busyShot(false); if (phone()) showSaved(); };
+  const slow = setTimeout(async () => { const b = await cardShot(); if (!done) use(b); }, 4000);
+  try { const b = await fullShot(); done = true; if (!b) throw 0; use(b); } catch { use(await cardShot()); }
+  clearTimeout(slow);
+}
+const phone = () => matchMedia("(pointer:coarse)").matches;
+const imageFile = () => shot && new File([shot], "dropz-preview.png", { type: "image/png" });
+const canSheet = file => file && phone() && navigator.canShare?.({ files: [file] });
+function saveShot(file) { const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+function shotKey() { let h = 5381; const x = devW + lastHtml; for (let i = 0; i < x.length; i++) h = (h * 33 ^ x.charCodeAt(i)) >>> 0; return String(h); }
+const isSaved = () => savedKey === shotKey();
+const showSaved = () => { const yes = !!shot && isSaved(); Object.values(SOCIAL).forEach(id => $(id).classList.toggle("armed", yes)); };
+const markSaved = () => { savedKey = shotKey(); store("localStorage", "dz_saved", savedKey); showSaved(); };
+const SHMSG = {
+  xWait: ["Preparing the image… tap the button again in a moment.", "Preparando la imagen… pulsa el botón otra vez en un momento."],
+  capPhone: ["Text copied: paste it as your caption.", "Texto copiado: pégalo como descripción."],
+  tapAgain: ["Text copied. Save the image, then tap any social button to open its app.", "Texto copiado. Guarda la imagen y pulsa cualquier botón social para abrir su app."],
+  capDesk: ["Image downloaded and text copied: add the image to your post and paste the text.", "Imagen descargada y texto copiado: añade la imagen a tu publicación y pega el texto."],
+  capManual: ["Copy this text into your post:", "Copia este texto en tu publicación:"],
+  xPaste: ["Image copied: paste it into your post (Ctrl+V or ⌘V).", "Imagen copiada: pégala en tu publicación (Ctrl+V o ⌘V)."],
+  xSaved: ["Image downloaded: add it to your post.", "Imagen descargada: añádela a tu publicación."],
+  saveIos: ["Tap Save Image in the menu.", "Pulsa Guardar imagen en el menú."],
+  saved: ["Image saved to your downloads.", "Imagen guardada en tus descargas."] };
+const tell = k => TT(...SHMSG[k]);
+/* What every button posts: title, description and the ticked published links */
+function postData() {
+  const links = liveLinks().filter(l => !offLinks.has(l[0])).map(l => l[2]);
+  const url = links[links.length - 1] || "";
+  const shown = links.length ? links.join("\n") : "easylandx.github.io/dropz/"; /* nothing published yet: point to Dropz */
+  const full = [$("title").value.trim(), $("desc").value.trim(), shown].filter(Boolean).join("\n");
+  const say = k => { $("shMsg").textContent = tell(k); };
+  return { say, url, full, file: imageFile() };
+}
+function openApp(site, full) {
+  const q = encodeURIComponent(full);
+  const [app, web] = { x: ["twitter://post?message=" + q, "https://x.com/intent/post?text=" + q], wa: ["whatsapp://send?text=" + q, "https://wa.me/?text=" + q],
+    fb: ["fb://", "https://www.facebook.com/"], ig: ["instagram://app", "https://www.instagram.com/"], in: ["linkedin://", "https://www.linkedin.com/feed/"] }[site];
+  location.href = app;
+  setTimeout(() => { /* still here: the app may not be installed */
+    if (document.hidden) return;
+    const a = document.createElement("a"); a.href = web; a.target = "_blank"; a.rel = "noopener"; a.textContent = TT("Didn't open? Use the website.", "¿No se abre? Usa la web.");
+    $("shMsg").append(" ", a);
+  }, 1800);
+}
+function shareTo(site) {
+  const { say, url, full, file } = postData(), q = new URLSearchParams({ text: full });
+  const copyText = k => (navigator.clipboard?.writeText(full) || Promise.reject()).then(() => say(k), () => { say("capManual"); $("shMsg").textContent += " " + full; });
+  if (phone()) { /* iPhone and Android: first tap saves the image, second tap opens the app */
+    if (!file) return say("xWait");
+    const ready = isSaved();
+    copyText(ready ? "capPhone" : "tapAgain");
+    if (ready) return openApp(site, full);
+    if (canSheet(file)) return navigator.share({ files: [file] }).then(markSaved, () => {});
+    saveShot(file); return markSaved();
+  }
+  if (!file && site !== "wa") return say("xWait");
+  const link = { x: "https://x.com/intent/post?" + q, wa: "https://web.whatsapp.com/send?" + q,
+    fb: url ? "https://www.facebook.com/sharer/sharer.php?" + new URLSearchParams({ u: url }) : "https://www.facebook.com/",
+    in: url ? "https://www.linkedin.com/sharing/share-offsite/?" + new URLSearchParams({ url }) : "https://www.linkedin.com/feed/",
+    ig: "https://www.instagram.com/" }[site];
+  if (site === "x" || site === "wa") { /* text is pre-filled: copy the image */
+    const save = () => { saveShot(file); say("xSaved"); };
+    if (file) try { navigator.clipboard.write([new ClipboardItem({ "image/png": file })]).then(() => say("xPaste"), save); } catch { save(); }
+  } else { saveShot(file); copyText("capDesk"); }
+  window.open(link, "_blank", "noopener");
+}
+for (const [site, id] of Object.entries(SOCIAL)) $(id).onclick = () => shareTo(site);
+$("saveImg").onclick = () => {
+  const file = imageFile(), say = k => { $("shMsg").textContent = tell(k); };
+  if (!file) return say("xWait");
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent) && canSheet(file)) { say("saveIos"); return navigator.share({ files: [file] }).then(markSaved, () => {}); }
+  saveShot(file); say("saved"); if (phone()) markSaved();
+};
+["dm", "dd"].forEach(id => $(id).addEventListener("click", () => { if (lastHtml) queueShot(); }));
+
 const busy = b => ["bSurge", "bVercel", "bNetlify", "bGithub"].forEach(id => $(id).disabled = b);
 const anyBusy = () => $("bSurge").disabled;
 function ready() {
