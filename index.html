@@ -1120,29 +1120,34 @@ function renderLinks() {
   $("shLinks").innerHTML = liveLinks().map(([k, n, u]) => `<label><input type="checkbox" data-host="${k}" ${offLinks.has(k) ? "" : "checked"}><span><b>${n}:</b> ${esc(u)}</span></label>`).join("");
 }
 $("shLinks").onchange = e => { const k = e.target.dataset.host; e.target.checked ? offLinks.delete(k) : offLinks.add(k); };
-let shot = null, shotTimer, shotRun = 0;
+let shot = null, shotFailed = false, shotTimer, shotRun = 0;
 const SOCIAL = { x: "shareX", fb: "shareFb", ig: "shareIg", in: "shareIn", wa: "sendWa" };
 /* "Save image" waits for the picture, and so do X and WhatsApp on computers, where it is copied for pasting */
 const busyShot = on => ["saveImg", ...(isPhone() ? [] : ["shareX", "sendWa"])].forEach(id => $(id).classList.toggle("busy", on));
-function queueShot() { shot = null; shotRun++; busyShot(true); clearTimeout(shotTimer); shotTimer = setTimeout(makeShot, 900); }
-function cardShot() {
-  const c = document.createElement("canvas"); c.width = 1080; c.height = 1350;
-  const x = c.getContext("2d"); x.fillStyle = $("color").value; x.fillRect(0, 0, 1080, 1350);
-  x.fillStyle = "#fff"; x.fillRect(60, 60, 960, 1230); x.fillStyle = "#1d1020"; x.textAlign = "center";
-  x.font = "800 72px system-ui, sans-serif"; x.fillText($("title").value.trim() || TT("My page", "Mi página"), 540, 650, 860);
-  x.font = "400 40px system-ui, sans-serif"; x.fillText($("desc").value.trim(), 540, 740, 860);
-  return new Promise(r => c.toBlob(r, "image/png"));
+function queueShot() { shot = null; shotFailed = false; shotRun++; $("shMsg").textContent = ""; busyShot(true); clearTimeout(shotTimer); shotTimer = setTimeout(makeShot, 900); }
+/* iPhone Safari can leave a picture step unfinished for ever, with no error: every wait has a limit */
+const within = (job, ms) => Promise.race([job, new Promise((_, no) => setTimeout(() => no(new Error("timeout")), ms))]);
+/* The picture frame has no sandbox: on iPhone, a sandbox without scripts also mutes the load event the picture
+   maker waits for. So the page is made harmless instead: nothing in it can run, open a frame or move away. */
+function inert(html) {
+  const d = new DOMParser().parseFromString(html, "text/html");
+  d.querySelectorAll("script,noscript,iframe,frame,frameset,object,embed,portal,meta[http-equiv]").forEach(x => x.remove());
+  d.querySelectorAll("*").forEach(x => [...x.attributes].forEach(a => { if (/^on/i.test(a.name)) x.removeAttribute(a.name); }));
+  /* closed "details" would be drawn open, on top of the text below */
+  d.querySelectorAll("details:not([open])").forEach(x => [...x.childNodes].forEach(n => { if (n.nodeName !== "SUMMARY") n.remove(); }));
+  d.head.insertAdjacentHTML("afterbegin", `<meta http-equiv="Content-Security-Policy" content="script-src 'none'">`);
+  return "<!doctype html>" + d.documentElement.outerHTML;
 }
 async function fullShot() {
   const fr = document.createElement("iframe"), w = devW, base = devH;
-  fr.setAttribute("sandbox", "allow-same-origin"); fr.setAttribute("aria-hidden", "true"); fr.tabIndex = -1;
+  fr.setAttribute("aria-hidden", "true"); fr.tabIndex = -1;
   fr.style.cssText = `position:fixed;left:-10000px;top:0;border:0;width:${w}px;height:${base}px`;
   try {
     const ready = await snapshot();
     const loaded = new Promise(r => fr.onload = r);
-    fr.srcdoc = headPut(ready, STILL); document.body.append(fr); await loaded;
+    fr.srcdoc = inert(headPut(ready, STILL)); document.body.append(fr); await within(loaded, 15000);
     const d = fr.contentDocument;
-    await Promise.all([...d.images].map(im => im.decode().catch(() => {})));
+    await within(Promise.all([...d.images].map(im => im.decode().catch(() => {}))), 3000).catch(() => {});
     const h = Math.ceil(Math.max(d.documentElement.getBoundingClientRect().height, d.body.scrollHeight)) || base; fr.style.height = h + "px";
     /* the picture has the page's own shape: no side bands. Capped at 16 million pixels, the most an iPhone can draw */
     const scale = Math.min(w < 600 ? 1080 / w : 1.5, Math.sqrt(16e6 / (w * h)));
@@ -1152,8 +1157,16 @@ async function fullShot() {
 }
 async function makeShot() {
   const run = shotRun;
-  const use = blob => { if (run !== shotRun || !blob) return; shot = blob; busyShot(false); };
-  try { const b = await fullShot(); if (!b) throw 0; use(b); } catch { use(await cardShot()); }
+  try {
+    const b = await within(fullShot(), 45000); /* a slow phone still gets the real page */
+    if (!b) throw new Error("empty picture");
+    if (run !== shotRun) return;
+    shot = b; busyShot(false);
+  } catch (e) {
+    console.error(e);
+    if (run !== shotRun) return;
+    shotFailed = true; busyShot(false); $("shMsg").textContent = tell("failed");
+  }
 }
 const isPhone = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 const imageFile = () => shot && new File([shot], "dropz-preview.png", { type: "image/png" });
@@ -1165,6 +1178,7 @@ const SHMSG = {
   paste: ["Message with your link copied: paste it into your post.", "Mensaje con tu enlace copiado: pégalo en tu publicación."],
   igDesk: ["Message with your link copied and image downloaded: add both to your post.", "Mensaje con tu enlace copiado e imagen descargada: añade ambos a tu publicación."],
   manual: ["Copy this text into your post:", "Copia este texto en tu publicación:"],
+  failed: ["The picture could not be made. Tap Save image to try again.", "No se pudo crear la imagen. Pulsa Guardar imagen para intentarlo de nuevo."],
   saveIos: ["Tap Save Image in the menu.", "Pulsa Guardar imagen en el menú."],
   saved: ["Image saved to your downloads.", "Imagen guardada en tus descargas."] };
 const tell = k => TT(...SHMSG[k]);
@@ -1214,7 +1228,7 @@ function shareTo(site) {
 for (const [site, id] of Object.entries(SOCIAL)) $(id).onclick = () => shareTo(site);
 $("saveImg").onclick = () => {
   const file = imageFile(), say = k => { $("shMsg").textContent = tell(k); };
-  if (!file) return say("wait");
+  if (!file) { if (shotFailed) queueShot(); return say("wait"); }
   if (/iPhone|iPad|iPod/.test(navigator.userAgent) && navigator.canShare?.({ files: [file] })) { say("saveIos"); return navigator.share({ files: [file] }).catch(() => {}); }
   saveShot(file); say("saved");
 };
