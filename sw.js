@@ -1,11 +1,11 @@
 /* Dropz service worker: app shell works offline; every API call goes straight to the network. */
-const VERSION = "dropz-v1";
+const VERSION = "dropz-v2";
 const SHELL = [
   "./", "index.html", "manifest.webmanifest", "favicon.svg", "favicon-32.png", "favicon-48.png",
   "apple-touch-icon.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "og-preview.png"
 ];
 /* third-party files the page needs to run (JSZip, pako, Poppins); cached after first use */
-const STATIC_HOSTS = ["cdnjs.cloudflare.com", "fonts.googleapis.com", "fonts.gstatic.com"];
+const STATIC_HOSTS = ["cdnjs.cloudflare.com", "fonts.googleapis.com", "fonts.gstatic.com", "cdn.jsdelivr.net"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERSION).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
