@@ -1,5 +1,5 @@
 /* Dropz service worker: app shell works offline; every API call goes straight to the network. */
-const VERSION = "dropz-v2";
+const VERSION = "dropz-v3";
 const SHELL = [
   "./", "index.html", "manifest.webmanifest", "favicon.svg", "favicon-32.png", "favicon-48.png",
   "apple-touch-icon.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "og-preview.png"
