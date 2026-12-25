@@ -1097,11 +1097,21 @@ function live(url, extra = "") {
 const HOSTS = [["surge", "Surge", /\.surge\.sh/], ["vercel", "Vercel", /\.vercel\.app/], ["netlify", "Netlify", /\.netlify\.app/], ["github", "GitHub", /\.github\.io/]];
 const offLinks = new Set();
 const allLive = () => { try { return JSON.parse(store("localStorage", "dz_live") || "{}"); } catch { return {}; } };
-const liveLinks = () => { const m = allLive()[slugV()] || {}; return HOSTS.filter(h => m[h[0]]).map(h => [h[0], h[1], m[h[0]]]); };
+/* a published address is found by page name, by the dropped files, or in "My published pages" */
+const fileKey = () => { const x = files.map(f => f.path + ":" + f.bytes.length).sort().join("|"); let h = 5381; for (let i = 0; i < x.length; i++) h = (h * 33 ^ x.charCodeAt(i)) >>> 0; return x ? "f:" + h : ""; };
+const hostOfLink = u => HOSTS.find(h => h[2].test(u)) || ["own", "Link"];
+function liveLinks() {
+  const all = allLive(), slug = slugV(), title = $("title").value.trim().toLowerCase(), found = {};
+  const add = (url, t) => { const [k, n] = hostOfLink(url); if (!found[k] || t >= found[k][3]) found[k] = [k, n, url, t]; };
+  const same = new RegExp(`//${slug}\\.(surge\\.sh|vercel\\.app|netlify\\.app)|\\.github\\.io/${slug}(/|$)`, "i");
+  getPages().forEach(p => { if (same.test(p.url) || (title && String(p.title).toLowerCase() === title)) add(p.url, p.t || 0); });
+  [slug, fileKey()].forEach(k => Object.values(all[k] || {}).forEach(v => typeof v === "string" ? add(v, 0) : add(v.url, v.t)));
+  return Object.values(found).sort((x, y) => x[3] - y[3]); /* newest last: that one goes to Facebook and LinkedIn */
+}
 function saveLive(url) {
-  const h = HOSTS.find(x => x[2].test(url)); if (!h) return;
-  const all = allLive(), k = slugV(); all[k] = { ...all[k], [h[0]]: url }; offLinks.delete(h[0]);
-  store("localStorage", "dz_live", JSON.stringify(all)); renderLinks();
+  const all = allLive(), k = hostOfLink(url)[0], v = { url, t: Date.now() };
+  [slugV(), fileKey()].filter(Boolean).forEach(key => all[key] = { ...all[key], [k]: v });
+  offLinks.delete(k); store("localStorage", "dz_live", JSON.stringify(all)); renderLinks();
 }
 function renderLinks() {
   $("saveImg").textContent = TT("⬇ Save image", "⬇ Guardar imagen");
