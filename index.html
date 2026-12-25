@@ -1109,14 +1109,10 @@ async function fullShot() {
     const d = fr.contentDocument;
     await Promise.all([...d.images].map(im => im.decode().catch(() => {})));
     const h = Math.ceil(Math.max(d.documentElement.getBoundingClientRect().height, d.body.scrollHeight)) || base; fr.style.height = h + "px";
-    const page = await html2canvas(d.documentElement, { width: w, height: h, windowWidth: w, windowHeight: h, scale: Math.min(1080 / w, 1350 / h), useCORS: true, logging: false, backgroundColor: "#ffffff" });
-    let c = page;
-    if (page.height > page.width * 1.25) { /* long page: whole, inside a 4:5 picture */
-      c = document.createElement("canvas"); c.width = 1080; c.height = 1350;
-      const x = c.getContext("2d"); x.fillStyle = "#f1e7ff"; x.fillRect(0, 0, 1080, 1350);
-      x.drawImage(page, (1080 - page.width) / 2, 0);
-    }
-    return await new Promise(r => c.toBlob(r, "image/png"));
+    /* the picture has the page's own shape: no side bands. Capped at 16 million pixels, the most an iPhone can draw */
+    const scale = Math.min(w < 600 ? 1080 / w : 1.5, Math.sqrt(16e6 / (w * h)));
+    const page = await html2canvas(d.documentElement, { width: w, height: h, windowWidth: w, windowHeight: h, scale, useCORS: true, logging: false, backgroundColor: "#ffffff" });
+    return await new Promise(r => page.toBlob(r, "image/png"));
   } finally { fr.remove(); }
 }
 async function makeShot() {
