@@ -678,14 +678,21 @@ const slugV = () => slugify($("slug").value) || slugify($("title").value) || TT(
 CONTENT.forEach(id => $(id).addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(preview, 300); }));
 /* Mobile / Desktop preview: the page renders at a real width, scaled to fit */
 let devW = 390, devH = 640;
+let pageH = 0;
+/* vh would grow with the tall preview frame, so pin it to the device screen */
+const pinVh = html => html.replace(/<style[^>]*>[\s\S]*?<\/style>|style="[^"]*"/gi, c => c.replace(/(\d*\.?\d+)[sld]?vh\b/g, (_, n) => Math.round(n * devH / 100) + "px"));
+/* the sandboxed preview reports its own height once everything has loaded */
+const HEIGHTJS = `<script>addEventListener("load",()=>parent.postMessage({dzh:Math.ceil(Math.max(document.documentElement.getBoundingClientRect().height,document.body.scrollHeight))},"*"))<\/script>`;
+const showPreview = html => { $("prev").srcdoc = pinVh(html) + HEIGHTJS; };
+addEventListener("message", e => { if (e.source === $("prev").contentWindow && e.data && e.data.dzh > 0) { pageH = e.data.dzh; fit(); } });
 function fit() {
   const pw = $("pw"), fr = $("prev"); if (!pw.clientWidth) return; /* card still hidden: refit when it appears */
-  const k = Math.min(1, pw.clientWidth / devW);
-  const h = matchMedia("(min-width:900px)").matches ? Math.max(360, Math.min(devH, innerHeight - 160)) : devH; /* pinned preview must fit the window */
+  const h = pageH || devH, wide = matchMedia("(min-width:900px)").matches;
+  const k = Math.min(1, pw.clientWidth / devW, wide ? Math.max(360, innerHeight - 160) / h : 1); /* whole page, top to bottom */
   fr.style.width = devW + "px"; fr.style.height = h + "px"; fr.style.transform = `scale(${k})`;
-  fr.style.marginLeft = Math.max(0, (pw.clientWidth - devW * k) / 2) + "px"; pw.style.height = Math.round(h * k) + 2 + "px";
+  fr.style.marginLeft = Math.max(0, (pw.clientWidth - devW * k) / 2) + "px"; pw.style.height = Math.ceil(h * k) + 2 + "px";
 }
-function dev(m) { devW = m ? 390 : 1100; devH = m ? 640 : 760; $("dm").setAttribute("aria-pressed", m); $("dd").setAttribute("aria-pressed", !m); fit(); }
+function dev(m) { devW = m ? 390 : 1100; devH = m ? 640 : 760; $("dm").setAttribute("aria-pressed", m); $("dd").setAttribute("aria-pressed", !m); pageH = 0; fit(); }
 $("dm").onclick = () => dev(true); $("dd").onclick = () => dev(false); addEventListener("resize", fit); dev(true);
 if (window.ResizeObserver) new ResizeObserver(fit).observe($("pw")); /* starts in Mobile view as soon as the preview card is shown */
 function preview() {
@@ -694,7 +701,7 @@ function preview() {
   queueShot(); renderLinks();
   if (own()) return ownPreview();
   outNames(); ownKey = ""; $("pvnote").textContent = "";
-  lastHtml = page(f => dataOf(f), ""); $("prev").srcdoc = lastHtml;
+  lastHtml = page(f => dataOf(f), ""); showPreview(lastHtml);
 }
 
 /* ---------- preview of a dropped site (a folder or ZIP with its own index.html) ---------- */
@@ -794,7 +801,7 @@ function ownPreview() {
   lastHtml = rewriteHtml(dec(f.bytes), dirOf(f.path));
   const map = {}; files.forEach(x => { if (!/\.html?$/i.test(x.path)) map[x.path.toLowerCase()] = /\.css$/i.test(x.path) ? cssUrl(x) : dataOf(x); });
   const cfg = JSON.stringify({ map, dir: dirOf(f.path) }).replace(/</g, "\\u003c");
-  $("prev").srcdoc = inHead(lastHtml, STOREJS) + `<script>${NAVJS}<\/script><script>${SHIMJS}(${cfg})<\/script>`;
+  showPreview(inHead(lastHtml, STOREJS) + `<script>${NAVJS}<\/script><script>${SHIMJS}(${cfg})<\/script>`);
   $("pvnote").textContent = ownPage.toLowerCase() === "index.html" ? TT("This is your own site, exactly as it will be published.", "Esta es tu propia web, exactamente como se publicará.") : TT(`Showing ${ownPage}. Reload the page to go back to the home page.`, `Mostrando ${ownPage}. Recarga la página para volver al inicio.`);
 }
 addEventListener("message", e => {
@@ -1098,10 +1105,10 @@ async function fullShot() {
   fr.style.cssText = `position:fixed;left:-10000px;top:0;border:0;width:${w}px;height:${base}px`;
   try {
     const loaded = new Promise(r => fr.onload = r);
-    fr.srcdoc = lastHtml; document.body.append(fr); await loaded;
+    fr.srcdoc = pinVh(lastHtml); document.body.append(fr); await loaded;
     const d = fr.contentDocument;
     await Promise.all([...d.images].map(im => im.decode().catch(() => {})));
-    const h = Math.min(6000, Math.ceil(d.body.scrollHeight) || base); fr.style.height = h + "px";
+    const h = Math.ceil(Math.max(d.documentElement.getBoundingClientRect().height, d.body.scrollHeight)) || base; fr.style.height = h + "px";
     const page = await html2canvas(d.documentElement, { width: w, height: h, windowWidth: w, windowHeight: h, scale: Math.min(1080 / w, 1350 / h), useCORS: true, logging: false, backgroundColor: "#ffffff" });
     let c = page;
     if (page.height > page.width * 1.25) { /* long page: whole, inside a 4:5 picture */
@@ -1188,7 +1195,7 @@ $("saveImg").onclick = () => {
   if (/iPhone|iPad|iPod/.test(navigator.userAgent) && canSheet(file)) { say("saveIos"); return navigator.share({ files: [file] }).then(markSaved, () => {}); }
   saveShot(file); say("saved"); if (phone()) markSaved();
 };
-["dm", "dd"].forEach(id => $(id).addEventListener("click", () => { if (lastHtml) queueShot(); }));
+["dm", "dd"].forEach(id => $(id).addEventListener("click", () => { if (lastHtml) { ownKey = ""; preview(); } }));
 
 const busy = b => ["bSurge", "bVercel", "bNetlify", "bGithub"].forEach(id => $(id).disabled = b);
 const anyBusy = () => $("bSurge").disabled;
