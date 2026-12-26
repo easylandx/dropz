@@ -1057,8 +1057,23 @@ const say = (html, isErr) => { $("status").innerHTML = html ? `<p class="${isErr
 const link = (h, t) => `<a href="${esc(h)}" target="_blank" rel="noopener">${esc(t || h)}</a>`;
 /* ---------- my pages: every published link is kept in this browser (searchable list on the first screen) ---------- */
 const PAGES_KEY = "dz_pages";
-const getPages = () => { try { const a = JSON.parse(store("localStorage", PAGES_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch { return []; } };
-const setPages = list => store("localStorage", PAGES_KEY, JSON.stringify(list.slice(0, 300)));
+/* kept twice: localStorage is small and shared by every app on this address, so IndexedDB holds a second copy */
+let pages = [], pagesAt = 0;
+try { const a = JSON.parse(store("localStorage", PAGES_KEY) || "[]"); if (Array.isArray(a)) { pages = a; pagesAt = +store("localStorage", PAGES_KEY + "_at") || 0; } } catch {}
+const getPages = () => pages.slice();
+const pagesDB = (mode, work) => new Promise((ok, no) => {
+  const o = indexedDB.open("dropz-pages", 1);
+  o.onupgradeneeded = () => o.result.createObjectStore("kv");
+  o.onerror = () => no(o.error);
+  o.onsuccess = () => { const db = o.result, tx = db.transaction("kv", mode), r = work(tx.objectStore("kv"));
+    tx.oncomplete = () => { db.close(); ok(r.result); }; tx.onabort = tx.onerror = () => { db.close(); no(tx.error); }; };
+});
+const putPages = () => pagesDB("readwrite", s => s.put({ at: pagesAt, list: pages }, "pages"));
+function setPages(list) {
+  pages = list.slice(0, 300); pagesAt = Date.now();
+  const local = store("localStorage", PAGES_KEY, JSON.stringify(pages)) === true && store("localStorage", PAGES_KEY + "_at", String(pagesAt)) === true;
+  putPages().catch(() => { if (!local) alert(TT("This browser could not save your list of pages. Copy your link now.", "Este navegador no pudo guardar tu lista de páginas. Copia tu enlace ahora.")); });
+}
 const hostOf = u => { try { const h = new URL(u).hostname; return /surge\.sh$/.test(h) ? "Surge" : /vercel\.app$/.test(h) ? "Vercel" : /netlify\.app$/.test(h) ? "Netlify" : /github\.io$/.test(h) ? "GitHub" : h; } catch { return ""; } };
 const pageKey = u => String(u).replace(/\/+$/, "").toLowerCase();
 function savePage(url) {
@@ -1082,6 +1097,11 @@ function renderPages() {
     : `<li class="none">${all.length ? TT("No pages match.", "Ninguna página coincide.") : TT("Pages you publish will appear here.", "Las páginas que publiques aparecerán aquí.")}</li>`;
 }
 $("mpQ").addEventListener("input", renderPages);
+pagesDB("readonly", s => s.get("pages")).then(v => {
+  if (v && Array.isArray(v.list) && v.at > pagesAt) { pages = v.list; pagesAt = v.at; renderPages(); }
+  else if (pages.length) return putPages();
+}).catch(() => {});
+navigator.storage?.persist?.().catch(() => {});
 $("mpL").onclick = e => {
   const cp = e.target.closest("[data-cp]"), rm = e.target.closest("[data-rm]"), all = getPages();
   if (cp && all[+cp.dataset.cp]) navigator.clipboard.writeText(all[+cp.dataset.cp].url).then(() => { cp.textContent = TT("Copied", "Copiado"); setTimeout(() => { if (cp.isConnected) cp.textContent = TT("Copy", "Copiar"); }, 1500); }).catch(() => {});
